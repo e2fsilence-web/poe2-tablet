@@ -1,0 +1,40 @@
+name: 시세 수집
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 수집 시간(분)
+        default: "12"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 거래소에서 시세 읽기
+        run: node collect.mjs
+        env:
+          MINUTES: ${{ inputs.minutes || '50' }}
+      - name: 결과 저장
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add site/data.json
+          git diff --cached --quiet || { git commit -m "시세 갱신"; git pull --rebase; git push; }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

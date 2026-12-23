@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POE2 서판 시세</title>
+<style>
+:root{--bg:#15171a;--s1:#1d2024;--s2:#272b30;--ln:#353a41;--tx:#e9e6df;--mu:#a3a7ad;--ac:#e0a94a;--up:#7fc99a;--dn:#e58a7b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;font:inherit;color:inherit}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all}
+.in{max-width:1120px;margin:auto;padding:0 20px}
+button,select,input{background:var(--s2);border:1px solid var(--ln);border-radius:6px;min-height:40px;padding:0 12px}
+button{cursor:pointer;white-space:nowrap}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+header.in{padding-top:20px}h1{font-size:22px;font-weight:700}#st{color:var(--mu);font-size:14px;margin:4px 0 12px}.err{color:var(--dn)}
+nav{border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--bg);z-index:2}
+nav .in{display:flex;overflow-x:auto;scrollbar-width:none}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mu);min-height:46px}
+nav [aria-selected=true]{color:var(--tx);border-color:var(--ac);font-weight:600}
+.f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 0}.f label{display:flex;gap:7px;align-items:center;color:var(--mu)}
+#thr{width:84px}#lm{width:76px}#q{flex:1;min-width:140px;max-width:260px}input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:var(--ac)}
+#rx{display:contents}#rx button{background:var(--ac);color:#1a1408;border-color:var(--ac);font-weight:700}
+.row{display:grid;grid-template-columns:46px 1fr 80px 84px 92px 60px auto;gap:12px;align-items:center;padding:10px 10px;border-bottom:1px solid var(--s2);font-variant-numeric:tabular-nums}
+.hd{color:var(--mu);font-size:13px}.hd button{background:none;border:0;padding:0;min-height:0;text-align:right}.hd [aria-pressed=true]{color:var(--ac)}
+.r{text-align:right;white-space:nowrap}.mu{color:var(--mu)}.t small{display:block;color:var(--mu);font-size:13px}
+.hit{background:#e0a94a0f;box-shadow:inset 3px 0 var(--ac)}.p{font-size:16px}.hit .p{color:var(--ac);font-weight:700}.up{color:var(--up)}.dn{color:var(--dn)}
+.a{display:flex;gap:6px;justify-content:flex-end;min-width:190px}.a button{min-height:32px;padding:0 10px;font-size:13px}
+.d{background:var(--s1);padding:10px 16px;display:flex;gap:8px 22px;flex-wrap:wrap}
+.none{padding:48px 0;color:var(--mu);max-width:36em}footer.in{color:var(--mu);font-size:13px;padding:28px 20px 40px}
+#t{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;max-width:90vw}#t[hidden]{display:none}
+@media(max-width:760px){.in{padding:0 16px}.hd{display:none}
+.row{grid-template-columns:1fr auto;gap:4px 12px;padding:12px 10px}.k{display:none}.t{grid-row:1/3}.p{grid-column:2;grid-row:1}.lo{grid-column:2;grid-row:2;font-size:13px;color:var(--mu)}.lo:before{content:"최저 "}
+.n,.c{font-size:13px;color:var(--mu)}.n{text-align:left;grid-row:3;grid-column:1}.n:before{content:"매물 "}.c{display:none}.a{grid-column:2;grid-row:3;min-width:0}.a button{min-height:36px}}
+</style></head><body>
+<header class="in"><h1>POE2 서판 시세</h1><p id="st" role="status">시세를 불러오는 중</p></header>
+<nav><div class="in" role="tablist" id="tb"></div></nav>
+<div class="in"><div class="f"><label>강조 기준 <input id="thr" type="number" inputmode="decimal" min="0" step="any"></label>
+<select id="cur" aria-label="화폐"><option value="exalted">엑잘</option><option value="divine">디바인</option><option value="chaos">카오스</option></select>
+<select id="kind" aria-label="옵션 분류"><option value="">접두·접미</option><option>접두</option><option>접미</option></select>
+<label><input id="only" type="checkbox">기준 이상만</label><input id="q" type="search" placeholder="옵션 검색" aria-label="옵션 검색">
+<label>정규식 글자 제한 <input id="lm" type="number" inputmode="numeric" min="20" max="500"></label><span id="rx"></span></div>
+<main id="m"></main></div>
+<footer class="in">즉시구입, 일반 서판, 잔여 10회 매물 기준. 중앙값은 최저가 매물 10개에서 판매자별 최저가로 계산합니다.<br>This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</footer>
+<div id="t" hidden></div>
+<script src="core.js"></script><script>
+const P=PTM,$=s=>document.querySelector(s),KEY="ptm";
+let c={type:"의식 서판",thr:30,cur:"exalted",kind:"",only:false,sort:"med",limit:250};try{Object.assign(c,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
+let D,q="";const ex=new Set(),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}};
+const esc=s=>String(s).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+const fmt=n=>n>=100?Math.round(n).toLocaleString():String(Math.round(n*10)/10);
+const price=v=>v==null?"-":D.rates.divine&&v>=D.rates.divine?fmt(v/D.rates.divine)+" 딥":fmt(v)+" 엑";
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
+let tt;const toast=s=>{$("#t").textContent=s;$("#t").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("#t").hidden=true,1800)};
+function render(){
+  if(!D)return;const U=c.type==="*",bag=D.price[c.type]||{},r=D.rates;
+  $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?` · ${ago(D.updated)} 수집`:""}${r.divine?` · 1딥 ${fmt(r.divine)}엑`:""}${r.chaos?` · 1카 ${fmt(r.chaos)}엑`:""}${D.error?`<br><span class="err">최근 수집 실패: ${esc(D.error)}</span>`:""}`;
+  $("#tb").innerHTML=[...D.bases,"*"].map(t=>`<button role="tab" data-t="${esc(t)}" aria-selected="${t===c.type}">${t==="*"?"고유 서판":esc(t)}</button>`).join("");
+  const lim=c.cur==="exalted"?+c.thr:+c.thr*(r[c.cur]||Infinity);let a;
+  if(U)a=D.uniques.map(u=>({k:u.name+"|"+u.type,text:u.name,sub:u.type,kind:"",...bag[u.name+"|"+u.type]}));
+  else{const cat=D.cat[c.type]||{},rx=P.shortRegex(cat,[c.type]);a=Object.entries(cat).map(([k,o])=>({k,text:o.text,kind:o.kind,rx:rx[k],st:P.steps(o),sub:[o.kind,o.min==null?"":o.min===o.max?"고정":o.min+"~"+o.max].filter(Boolean).join(" · "),...bag[k]}))}
+  a.forEach(x=>x.hit=x.med!=null&&x.med>=lim);
+  const parts=P.joinRegex(a.filter(x=>x.hit&&x.rx).sort((x,y)=>y.med-x.med).map(x=>x.rx),c.limit);
+  $("#rx").innerHTML=parts.map((p,i)=>`<button data-c="${esc(p)}">기준 이상 정규식${parts.length>1?" "+(i+1):""} 복사</button>`).join("");
+  const all=a.length;a=a.filter(x=>(U||!c.kind||x.kind===c.kind)&&(!c.only||x.hit)&&(!q||x.text.includes(q))).sort((x,y)=>(y[c.sort]??-1)-(x[c.sort]??-1));
+  const sh=(k,n)=>`<button class="r" data-s="${k}" aria-pressed="${c.sort===k}">${n}</button>`;
+  $("#m").innerHTML=!a.length?`<p class="none">${all?"조건에 맞는 옵션이 없습니다. 강조 기준이나 검색어를 바꿔보세요.":D.learned[c.type]?"즉시구입 매물이 없는 서판입니다.":"아직 수집 전입니다. 다음 수집 때 채워집니다."}</p>`:
+  `<div class="row hd"><span>분류</span><span>${U?"이름":"옵션"}</span>${sh("n","매물")}${sh("min","최저가")}${sh("med","중앙값")}<span class="r">변동</span><span class="a"></span></div>`+a.map(x=>{
+    const ch=x.prev&&x.med!=null?Math.round(100*(x.med-x.prev)/x.prev):0,dt=(x.st||[]).filter(s=>bag[x.k+"@"+s]);
+    return`<div class="row ${x.hit?"hit":""}"><span class="k mu">${esc(x.kind||(U?"고유":"-"))}</span><span class="t">${esc(x.text)}<small>${esc(x.sub||"")}</small></span><span class="r n">${x.at?(x.n||0).toLocaleString():"-"}</span><span class="r lo">${price(x.min)}</span><span class="r p">${price(x.med)}</span><span class="r c ${ch>0?"up":ch<0?"dn":"mu"}">${ch?(ch>0?"+":"")+ch+"%":"-"}</span><span class="a">${dt.length?`<button data-d="${esc(x.k)}" aria-expanded="${ex.has(x.k)}">수치별</button>`:""}${x.rx?`<button data-c="${esc(`"${x.rx}"`)}">정규식</button>`:""}${x.id?`<button data-o="${esc(x.id)}">거래소</button>`:""}</span></div>${ex.has(x.k)?`<div class="d">${dt.map(s=>`<span><span class="mu">${s} 이상</span> <b>${price(bag[x.k+"@"+s].med)}</b> <span class="mu">매물 ${bag[x.k+"@"+s].n}</span></span>`).join("")}</div>`:""}`}).join("");
+}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!D)return;const s=b.dataset;
+  if(s.t){c.type=s.t;ex.clear();save();render();scrollTo(0,0);$('[aria-selected=true]').scrollIntoView({inline:"center",block:"nearest"})}
+  else if(s.s){c.sort=s.s;save();render()}
+  else if(s.d){ex.delete(s.d)||ex.add(s.d);render()}
+  else if(s.c){try{await navigator.clipboard.writeText(s.c);toast("정규식을 복사했습니다")}catch{prompt("복사하세요",s.c)}}
+  else if(s.o)open(`https://poe.kakaogames.com/trade2/search/poe2/${encodeURIComponent(D.league)}/${s.o}`,"_blank","noopener")});
+for(const[i,k]of[["#thr","thr"],["#cur","cur"],["#kind","kind"],["#only","only"],["#lm","limit"]]){const n=$(i),b=n.type==="checkbox";b?n.checked=c[k]:n.value=c[k];n.addEventListener("input",()=>{c[k]=b?n.checked:k==="limit"?Math.max(20,+n.value||250):n.value;save();render()})}
+$("#q").addEventListener("input",e=>{q=e.target.value.trim();render()});
+async function load(){try{const r=await fetch("data.json?"+Math.floor(Date.now()/6e4));if(!r.ok)throw 0;const d=await r.json();if(!d.bases){$("#st").innerHTML=`<span class="err">${esc(d.error||"아직 수집된 시세가 없습니다.")}</span>`;return}D=d;if(c.type!=="*"&&!D.bases.includes(c.type))c.type=D.bases[0];render()}catch{if(!D)$("#st").innerHTML='<span class="err">시세 파일을 불러오지 못했습니다. 첫 수집이 끝났는지 확인하세요.</span>'}}
+load();setInterval(load,3e5);
+</script></body></html>
