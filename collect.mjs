@@ -48,8 +48,15 @@ async function items(s, n) {
 }
 const save = () => writeFileSync(FILE, JSON.stringify(D));
 
+let bad = 0;
 async function price(q, bag, key, cat) {
-  const s = await search(q), got = await items(s, 10);
+  let s, got;
+  try { s = await search(q); got = await items(s, 10); bad = 0; } catch (e) {
+    // 옵션 하나의 오류로 전체가 멈추지 않게 하되, 연달아 실패하면 중단
+    if (e instanceof Blocked || e instanceof TimeUp || ++bad >= 5) throw e;
+    console.log(`건너뜀 ${key}: ${e.message}`);
+    bag[key] = { ...bag[key], at: Date.now() }; return;
+  }
   if (cat) got.forEach((r) => P.learn(cat, r.item));
   const old = bag[key];
   bag[key] = { ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), prev: old?.med ?? null };
