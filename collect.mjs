@@ -5,7 +5,7 @@ const P = globalThis.PTM;
 const HOST = process.env.TRADE_HOST || "https://poe.kakaogames.com";
 const FILE = process.env.OUT || new URL("./site/data.json", import.meta.url).pathname;
 const END = Date.now() + (Number(process.env.MINUTES) || 12) * 60e3;
-const DETAIL_FROM = 30; // 이 엑잘 이상인 옵션만 수치별 시세까지 수집
+const DETAIL_TOP = 5; // 서판마다 비싼 옵션 몇 개까지 수치별 시세를 수집할지
 const DAY = 24 * 3600e3;
 
 class Blocked extends Error {}
@@ -82,10 +82,11 @@ async function main() {
     const todo = [];
     for (const t of order) {
       const cat = (D.cat[t] ||= {}), bag = (D.price[t] ||= {});
+      const top = new Set(Object.keys(cat).filter((h) => bag[h]?.med && P.steps(cat[h]).length).sort((a, b) => bag[b].med - bag[a].med).slice(0, DETAIL_TOP));
       for (const [h, o] of Object.entries(cat)) {
         todo.push({ at: bag[h]?.at || 0, w: bag[h] ? 1 : 0, q: { type: t, hash: h, neg: o.neg, uses: 10 }, bag, key: h, cat });
-        if (bag[h]?.med >= DETAIL_FROM) for (const thr of P.steps(o))
-          todo.push({ at: bag[h + "@" + thr]?.at || 0, w: 2, q: { type: t, hash: h, neg: o.neg, uses: 10, thr }, bag, key: h + "@" + thr, cat });
+        if (top.has(h)) for (const thr of P.steps(o))
+          todo.push({ at: bag[h + "@" + thr]?.at || 0, w: 1, q: { type: t, hash: h, neg: o.neg, uses: 10, thr }, bag, key: h + "@" + thr, cat });
       }
     }
     const U = (D.price["*"] ||= {});

@@ -1,5 +1,5 @@
 # POE2 서판 시세 사이트
-GitHub 서버가 3시간마다 로그인 없이 카카오 POE2 거래소를 읽고 GitHub Pages 사이트를 갱신합니다.
+GitHub 서버가 2시간마다 로그인 없이 카카오 POE2 거래소를 읽고 GitHub Pages 사이트를 갱신합니다.
 
 ## 처음 한 번
 1. GitHub에서 공개(Public) 저장소를 만들고 이 폴더 **안의** 파일을 모두 올린다 (`.github` 폴더 포함).
