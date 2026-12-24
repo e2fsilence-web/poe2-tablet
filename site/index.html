@@ -43,7 +43,7 @@ const short=t=>t.replace(/ 서판$/,"");
 function head(){
   $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?` · ${ago(D.updated)} 수집`:""} · 1카 ${num(D.rates.chaos)}엑 · 1딥 ${num(D.rates.divine)}엑${D.error?`<br><span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
   const N=D.normal||{};
-  $("#nm").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-o="${esc(p?.id||"")}" title="거래소에서 보기"><span>${esc(short(t))}</span><b>${p?p.med==null?"매물 없음":pr(p):"수집 전"}${p?.med!=null?`<small>최저 ${pr(p,p.min)}</small>`:""}</b></button>`}).join("");
+  $("#nm").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-o="${esc(p?.id||"")}" title="거래소에서 보기"><span>${esc(short(t))}</span><b>${p?p.med==null?"매물 없음":pr(p):"수집 전"}${p?.med!=null?`<small>${p.sample<3?`판매자 ${p.sample}명뿐`:`최저 ${pr(p,p.min)}`}</small>`:""}</b></button>`}).join("");
   $("#ty").innerHTML=D.bases.map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===c.type}">${esc(short(t))}</button>`).join("");
 }
 function out(){
