@@ -1,6 +1,5 @@
 // 로그인 없이 카카오 POE2 거래소를 읽어 site/data.json 을 만든다.
 import { readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import "./lib/core.cjs";
 const P = globalThis.PTM;
 const HOST = process.env.TRADE_HOST || "https://poe.kakaogames.com";
@@ -75,16 +74,17 @@ async function recent(q, n) {
   return { s, got };
 }
 const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
-// 거래소 주소에 쓰는 검색 번호는 검색 조건을 압축한 글자다. 옵션별 링크를 검색 없이 만든다
-const linkId = (o) => gzipSync(JSON.stringify(P.query(o).query)).toString("base64url");
-
-// 서판 한 종류를 싼 매물부터 100개씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
+// 서판 한 종류를 싼 매물부터 한 장씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
 // 판매자가 충분히 모인 옵션은 다음 검색에서 빼므로, 뒤로 갈수록 비싼 옵션만 남는다.
-const NEED = 15;
+const NEED = 12; // 비싼 옵션은 판매자 12명, 일반 서판보다 싼 옵션은 6명이면 충분하다
 async function sweep(t, since, only) {
   const cat = D.cat[t], seen = new Map(), ids = new Set(), sellers = (h) => new Set((seen.get(h) || []).map((r) => r.listing.account?.name)).size;
+  const base = D.normal[t]?.med || 0, enough = (h) => {
+    const n = sellers(h); if (n >= NEED) return true;
+    return n >= 6 && P.summarize(seen.get(h), D.rates).med < base;
+  };
   let left = only || Object.keys(cat), min = 0, first = !only, rounds = 0;
-  while (left.length && rounds < 12) {
+  while (left.length && rounds < 15) {
     rounds++;
     const s = await search({ type: t, uses: 10, since, any: first ? null : left, min }, null);
     const fresh = s.result.filter((x) => !ids.has(x)); fresh.forEach((x) => ids.add(x));
@@ -98,26 +98,29 @@ async function sweep(t, since, only) {
       }
     }
     if (process.env.VERBOSE) console.log(`  ${t} ${since} ${rounds}회 ${min}엑부터 남은 옵션 ${left.length} 매물 ${s.total}/${got.length}`);
-    left = [...known].filter((h) => sellers(h) < NEED);
-    if (s.result.length < 100) break; // 끝까지 다 봤다
+    left = [...known].filter((h) => !enough(h));
+    if (s.total <= s.result.length) break; // 끝까지 다 봤다
     const top = Math.max(0, ...got.map((x) => P.toEx(x.listing.price, D.rates) || 0));
     min = Math.max(top, min * 1.03); first = false; min = Math.round(min * 100) / 100;
   }
   return { seen, sellers };
+}
+async function fillLinks(t) {
+  for (const h of Object.keys(D.price[t] || {})) if (!D.price[t][h].id) D.price[t][h].id = (await search({ type: t, hash: h, uses: 10, since: "3hours", collapse: true })).id;
 }
 async function priceAll(t) {
   const cat = D.cat[t], bag = (D.price[t] ||= {});
   const put = (h, list, w) => {
     const by = new Set(), pick = [];
     for (const x of list) { const who = x.listing.account?.name; if (by.has(who)) continue; by.add(who); pick.push(x); if (pick.length >= 20) break; }
-    bag[h] = { ...P.summarize(pick, D.rates), id: linkId({ type: t, hash: h, uses: 10, since: w === "any" ? null : w, collapse: true }), at: Date.now(), cr: D.rates.chaos, w, v: V };
+    bag[h] = { ...P.summarize(pick, D.rates), id: bag[h]?.id, at: Date.now(), cr: D.rates.chaos, w, v: V };
   };
   const a = await sweep(t, "3hours");
   const rare = [];
   for (const h of Object.keys(cat)) a.sellers(h) >= MIN_SELLERS ? put(h, a.seen.get(h), "3hours") : rare.push(h);
   if (rare.length) { // 3시간 안에 매물이 거의 없는 옵션만 하루로 넓혀 본다
     const b = await sweep(t, "1day", rare);
-    for (const h of rare) { const l = b.seen.get(h) || a.seen.get(h); if (l) put(h, l, "1day"); else if (!bag[h] || bag[h].v !== V || Date.now() - bag[h].at > DAY) bag[h] = { med: null, min: null, sample: 0, at: Date.now(), cr: D.rates.chaos, w: "1day", v: V, id: linkId({ type: t, hash: h, uses: 10 }) }; }
+    for (const h of rare) { const l = b.seen.get(h) || a.seen.get(h); if (l) put(h, l, "1day"); else if (!bag[h] || bag[h].v !== V || Date.now() - bag[h].at > DAY) bag[h] = { med: null, min: null, sample: 0, at: Date.now(), cr: D.rates.chaos, w: "1day", v: V, id: bag[h]?.id }; }
   }
 }
 // 화폐 거래 게시글은 장난 매물이 많아 딥 환율의 초깃값으로만 쓰고, 카오스는 서판 매물 줄 순서에서 구한다
@@ -156,7 +159,7 @@ async function main() {
       for (const sort of [{ price: "desc" }, { indexed: "desc" }]) for (const r of await items(await search({ type: t }, sort), 60)) P.learn(cat, r.item);
       D.learned[t] = Date.now();
     }
-    await priceAll(t);
+    await priceAll(t); await fillLinks(t);
     D.swept[t] = Date.now(); save();
     console.log(`${t}: 검색 ${count - before}회, ${Math.round((Date.now() - START) / 1000)}초째`);
   }
@@ -166,5 +169,6 @@ let fail = "";
 try { await main(); } catch (e) { if (!(e instanceof TimeUp)) fail = e.message; }
 D.updated = fail && !count ? D.updated : Date.now(); D.error = fail; save();
 console.log(`잔여 횟수 확인: 10회 이상 ${uses.ok}, 미만 제외 ${uses.low}, 못 읽음 ${uses.unknown}`);
+if (process.env.VERBOSE) console.log("한도", JSON.stringify(Object.fromEntries(Object.entries(lim.s).map(([k, v]) => [k, v.rules]))));
 console.log(`검색 ${count}회. ${fail || "정상 종료"}`);
 if (fail) console.log(`::error::${fail}`);
