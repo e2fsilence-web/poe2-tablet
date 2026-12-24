@@ -1,47 +1,72 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POE2 서판 시세</title>
+<meta name="theme-color" content="#131819">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap">
 <style>
-:root{--bg:#15171a;--s1:#1d2024;--s2:#272b30;--ln:#353a41;--tx:#e9e6df;--mu:#a3a7ad;--ac:#e0a94a;color-scheme:dark}
+:root{--bg:#131819;--s1:#1b2223;--s2:#263031;--ln:#354142;--tx:#f0ebdf;--mu:#a5afab;--c:#e8836f;color-scheme:dark}
 *{box-sizing:border-box;margin:0;font:inherit;color:inherit}
-body{background:var(--bg);color:var(--tx);font:16px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
-.in{max-width:760px;margin:auto;padding:20px 16px 48px}
-h1{font-size:22px;font-weight:700}h2{font-size:18px;font-weight:700;margin:32px 0 10px}#st,.mu{color:var(--mu);font-size:14px}.err{color:#e58a7b}
-button,input{background:var(--s2);border:1px solid var(--ln);border-radius:6px;min-height:44px;padding:0 14px}button{cursor:pointer}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.nm{display:grid;grid-template-columns:repeat(2,1fr);column-gap:24px}
-.nm button{background:none;border:0;border-bottom:1px solid var(--s2);border-radius:0;padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
-.nm b{font-weight:700;white-space:nowrap;text-align:right}.nm small{display:block;color:var(--mu);font-size:13px;font-weight:400}
-.ty,.th{display:flex;flex-wrap:wrap;gap:8px}.th{margin:14px 0;align-items:center}
-[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:700}
-#thr{width:76px}.th label{display:flex;gap:7px;align-items:center;color:var(--mu)}
-.rx{background:var(--s1);border-radius:8px;padding:14px;margin-bottom:12px}.rx code{display:block;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;font-size:14px;overflow-wrap:anywhere;word-break:break-all;margin-bottom:12px;max-height:130px;overflow:auto}
-.go{background:var(--ac);color:#1a1408;border-color:var(--ac);font-weight:700;width:100%;font-size:17px;min-height:50px}
-.note{border-left:3px solid var(--ac);padding:2px 0 2px 12px;margin:0 0 14px;font-size:15px}
-ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--s2)}li b{white-space:nowrap;color:var(--ac);font-weight:700}li small{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}
-details{margin-top:16px}summary{cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center}summary:before{content:"▸";margin-right:8px}[open]>summary:before{content:"▾"}details li b{color:var(--mu);font-weight:400}
-.jk{margin-top:6px}.jk li{align-items:center}.jk strong{display:block;font-size:19px;font-weight:700;color:var(--ac);line-height:1.3}.jk span small{margin:0;white-space:normal;display:block}
-.jk div{display:grid;grid-template-columns:auto auto;gap:0 10px;text-align:right;flex:none}.jk div span{color:var(--mu)}.jk div b{color:var(--tx)}
-ol{list-style:none;padding:0;counter-reset:n}ol li{display:block;position:relative;padding-left:30px;counter-increment:n}ol li:before{content:counter(n);position:absolute;left:4px;color:var(--ac);font-weight:700}ol li b{color:var(--tx);margin-right:6px}
-footer{color:var(--mu);font-size:13px;margin-top:40px}
-#t{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;white-space:nowrap}#t[hidden]{display:none}
-@media(max-width:420px){.nm{column-gap:18px}.nm button{font-size:15px}}
-</style></head><body><div class="in">
-<h1>POE2 서판 시세</h1><p id="st" role="status">시세를 불러오는 중</p>
-<h2>일반 등급 서판 가격</h2><div class="nm" id="nm"></div>
-<h2>이 말이 보이면 멈추기</h2><p class="mu">10카 넘는 옵션만 모았습니다. 시세가 바뀌면 목록도 바뀝니다.</p><ul class="jk" id="jk"></ul>
-<h2>비싼 옵션 정규식</h2><div class="ty" id="ty"></div>
-<div class="th" id="th"></div><div id="out"></div>
-<h2>사용법</h2><ol>
-<li><b>모으기</b> 서판을 종류별로 탭을 나눠 모읍니다. 섞여 있으면 엉뚱한 서판도 잡힙니다.</li>
-<li><b>거르기</b> 정규식을 보관함 검색창에 붙여넣고, 불 들어온 것만 뺍니다. 나머지는 내 지도에 씁니다.</li>
-<li><b>빈 서판</b> 일반 등급이 비싼 종류는 그대로 팔아도 됩니다. 옵션이 나쁘게 붙으면 빈 서판보다 싸집니다.</li>
-<li><b>확인하기</b> 10카 넘는 건 거래소에서 한 번 더 봅니다. 여기 가격은 옵션 하나 기준 호가라, 수치가 높거나 좋은 옵션이 둘이면 더 받을 수 있습니다.</li>
-</ol>
-<footer>만든이 JJ<br>즉시구입, 잔여 10회 매물만 (매물마다 횟수 확인). 가격은 싼 매물 10개의 중앙값(판매자당 1개)입니다.<br>This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</footer>
+body{background:var(--bg);color:var(--tx);font:15px/1.4 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+.pg{max-width:1320px;margin:auto;padding:14px 14px 24px;display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+h1,h2,.nmx{font-family:"Gowun Batang","Noto Serif KR",serif;font-weight:700}
+h1{font-size:21px}h2{font-size:17px;margin-bottom:8px}.mu,#st{color:var(--mu);font-size:13px}.err{color:#f0a08f}
+button,input{border:0;background:none}button{cursor:pointer}:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* 석판 모양 선택 칸: 일반 등급 가격을 함께 보여준다 */
+.ty{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.ty button{--k:var(--mu);background:var(--s1);border-radius:16px 16px 5px 5px;padding:8px 2px 7px;display:grid;justify-items:center;line-height:1.25;min-width:0;border-bottom:3px solid var(--ln);transition:background .15s,transform .15s}
+.ty svg{width:22px;height:22px;color:var(--k)}.ty span{font-size:13px;color:var(--mu);white-space:nowrap}.ty b{font-size:16px;font-weight:700}.ty i{font-style:normal;font-size:11px;color:var(--mu)}
+.ty button:hover{background:var(--s2)}.ty [aria-pressed=true]{background:color-mix(in srgb,var(--k) 20%,var(--s1));border-color:var(--k)}.ty [aria-pressed=true] span{color:var(--tx)}
+.main{background:var(--s1);border-radius:12px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.nmx{font-size:20px;display:flex;align-items:center;gap:8px}.nmx svg{width:26px;height:26px;color:var(--c)}
+.lk{color:var(--mu);font-size:13px;min-height:32px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.th{display:flex;background:var(--bg);border-radius:8px;padding:3px}.th button{flex:1 1 auto;min-height:36px;padding:0 6px;border-radius:6px;font-size:14px;color:var(--mu);white-space:nowrap}
+.th [aria-pressed=true]{background:var(--s2);color:var(--tx);font-weight:700}
+.th label{display:flex;align-items:center;font-size:14px;color:var(--mu);padding-right:6px}#thr{width:44px;min-height:36px;text-align:right;padding:0 3px;-moz-appearance:textfield}#thr::-webkit-inner-spin-button{display:none}
+.why{margin:8px 0}
+.go{display:grid;width:100%;background:var(--c);color:#15191a;border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:17px;font-weight:700;text-align:center}
+.go code{font:12px ui-monospace,Consolas,"Noto Sans KR",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}.go:active{transform:translateY(1px)}
+ul,ol{list-style:none;padding:0}
+.op li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--s2);font-size:14px}.op li:last-child{border:0}.op b{white-space:nowrap;font-weight:700;font-size:15px}.op.hi b{color:var(--c)}.op small{display:block;color:var(--mu);font-size:12px}
+.op.lo{color:var(--mu)}.op.lo b{font-weight:400}
+.more{color:var(--mu);font-size:13px;min-height:34px;width:100%;text-align:left}
+summary{cursor:pointer;color:var(--mu);font-size:13px;min-height:34px;display:flex;align-items:center}summary:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 8px 0 2px}[open]>summary:before{transform:rotate(45deg)}
+.jk li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--s1)}
+.jk strong{font-weight:700;white-space:nowrap}.jk small{display:none;color:var(--mu);font-size:12px}
+.jk div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.jk button{--k:var(--mu);display:flex;align-items:center;gap:3px;background:var(--s1);border-radius:6px;min-height:28px;padding:0 7px 0 5px;font-weight:700;font-size:14px}.jk svg{width:16px;height:16px;color:var(--k)}.jk button:hover{background:var(--s2)}
+ol{counter-reset:n;display:grid;gap:5px}ol li{counter-increment:n;padding-left:20px;position:relative;font-size:14px;color:var(--mu)}ol li:before{content:counter(n);position:absolute;left:0;color:var(--tx);font-weight:700}ol b{color:var(--tx);font-weight:700}ol em{font-style:normal;font-weight:700;color:#eac25e}
+footer{color:var(--mu);font-size:11.5px}
+#t{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;white-space:nowrap;z-index:9}#t[hidden]{display:none}
+@media(max-width:959px){.cut li:nth-child(n+6){display:none}.jk{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;grid-auto-flow:dense}.jk li{min-width:0;gap:4px}.jk .w{grid-column:1/-1}.jk strong{font-size:14px;letter-spacing:-.02em}}
+@media(min-width:960px){.more{display:none}.ty b{font-size:19px}.ty span{font-size:14px}.ty i{font-size:12px}
+.pg{height:100vh;min-height:620px;padding:18px 24px 14px;gap:14px 24px;grid-template:"h h h" auto "a m j" minmax(0,1fr) "f f f" auto / 300px minmax(0,1fr) 340px}
+header{grid-area:h}.side{display:contents}.a{grid-area:a;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto}.main{grid-area:m;display:flex;flex-direction:column;min-height:0;padding:18px 20px}#out{min-height:0;display:flex;flex-direction:column;flex:1}.sc{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.j{grid-area:j;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}footer{grid-area:f}
+h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);gap:9px}.ty button{grid-template-columns:auto 1fr;justify-items:start;column-gap:9px;padding:9px 6px 8px 14px;text-align:left}.ty svg{grid-row:1/4;align-self:center;width:28px;height:28px}
+.op li{font-size:15px;padding:8px 8px 8px 0}.op b{font-size:16px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.jk small{display:block;white-space:normal}.jk strong{font-size:16px}.jk li{padding:7px 0}.jk span{min-width:0}.jk div{max-width:150px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
+@media(min-width:960px) and (max-height:760px){.jk small{display:none}.jk li{padding:5px 0}}
+@media(min-width:1500px){.pg{max-width:1500px;grid-template-columns:340px minmax(0,1fr) 400px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="pg">
+<header><h1>POE2 서판 시세</h1><p id="st" role="status">시세를 불러오는 중</p></header>
+<section class="a"><div><h2>일반 등급 가격</h2><div class="ty" id="ty"></div></div>
+<div class="pc" id="use1"></div></section>
+<section class="main"><div class="top"><div class="nmx" id="nm"></div><button class="lk" id="lk" hidden>일반 서판 거래소</button></div>
+<div class="th" id="th"></div><div id="out"></div></section>
+<section class="j"><h2>이 말이 보이면 멈추기</h2><ul class="jk" id="jk"></ul></section>
+<div id="use2"></div>
+<footer>만든이 JJ. 즉시구입, 잔여 10회 매물만 셉니다. 가격은 싼 매물 10개의 중앙값(판매자당 1개)입니다. <span lang="en">This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</span></footer>
 </div><div id="t" hidden></div>
+<template id="use"><h2>사용법</h2><ol>
+<li><b>모으기</b> 종류별로 나눠 모으기. <em>서판 보관함 추천</em></li>
+<li><b>거르기</b> 정규식을 보관함 검색창에 붙여넣고 불 들어온 것만 팔기. 나머지는 내 지도에</li>
+<li><b>빈 서판</b> 일반 등급이 비싸면 그대로 팔기. 옵션이 나쁘면 더 싸집니다</li>
+<li><b>확인</b> 10카 넘으면 거래소에서 한 번 더. 수치가 높거나 좋은 옵션이 둘이면 더 비쌉니다</li></ol></template>
 <script src="core.js?v=0"></script><script>
 const P=PTM,$=s=>document.querySelector(s),KEY="ptm3",LIMIT=250;
 let c={type:"의식 서판",thr:"auto"};try{Object.assign(c,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
-let D;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}};
+let D,all=false;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}};
 const esc=s=>String(s).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
 const num=n=>n>=100?Math.round(n).toLocaleString():String(Math.round(n*10)/10);
 // 수집 당시 환율로 카오스 환산
@@ -49,12 +74,25 @@ const ch=p=>p&&p.med!=null?p.med/(p.cr||D.rates.chaos):null;
 const pr=(p,v=p&&p.med)=>{if(v==null)return"-";const k=v/(p.cr||D.rates.chaos);return k>=1?num(k)+"카":num(v)+"엑"};
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
 let tt;const toast=s=>{$("#t").textContent=s;$("#t").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("#t").hidden=true,1800)};
-const short=t=>t.replace(/ 서판$/,"");
+// 서판마다 색과 그림을 고정해 어디서든 같은 표시로 알아보게 한다. 새 서판은 기본 모양
+const LOOK={
+"의식 서판":["#ee8a78",'<circle cx="12" cy="12" r="8.5"/><path d="M12 5.5 17.6 15.3H6.4Z"/>'],
+"균열 서판":["#c79bf0",'<path d="M13.5 2.5 8 9.5l4 2.5-4.5 3 3 6.5M16.5 5 13 9.6l4 2.6-4.4 3.2 2 5"/>'],
+"환영 서판":["#cfd6dd",'<path d="M12 2.5 18.5 9 12 21.5 5.5 9ZM5.5 9h13M12 2.5 9.5 9l2.5 12.5L14.5 9Z"/>'],
+"심연 서판":["#86d49a",'<path d="M3 7c3 0 4 2 5 5s2 7 4 9c2-2 3-6 4-9s2-5 5-5M9.5 5.5 12 9l2.5-3.5"/>'],
+"사원 서판":["#5fd0c0",'<path d="M3 20.5h18M5.5 20.5v-5h13v5M8 15.5v-5h8v5M10 10.500v-4h4v4M12 20.500v-5"/>'],
+"감독관 서판":["#eac25e",'<path d="M3.500 18.500h17M4.500 15.500 3 6.500l5 4 4-6.500 4 6.500 5-4-1.500 9Z"/>'],
+"방사능 노출 서판":["#d6dc5c",'<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3.500M12 18v3.500M2.500 12H6M18 12h3.500M5.300 5.300l2.500 2.500M16.200 16.200l2.500 2.500M18.700 5.300l-2.500 2.500M7.800 16.200l-2.500 2.500"/>'],
+"탐험 서판":["#7db8ee",'<path d="M6 21.500v-19M6 3.500c4-2 7 2 12.500 0v9c-5.500 2-8.500-2-12.500 0M3.500 21.500h5"/>']};
+const look=t=>LOOK[t]||["#b9bfb9",'<path d="M6 21V8a6 6 0 0 1 12 0v13Z"/>'];
+const icon=t=>`<svg viewBox="0 0 24 24" aria-hidden="true">${look(t)[1]}</svg>`;
+const short=t=>t.replace(/ 서판$/,""),tiny=t=>short(t).replace("방사능 노출","방사능");
 function head(){
-  $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?` · ${ago(D.updated)} 수집`:""} · 1카 ${num(D.rates.chaos)}엑 · 1딥 ${num(D.rates.divine)}엑${D.error?`<br><span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
+  $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?`, ${ago(D.updated)} 수집`:""}. 1카 ${num(D.rates.chaos)}엑, 1딥 ${num(D.rates.divine)}엑${D.error?` <span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
   const N=D.normal||{};
-  $("#nm").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-o="${esc(p?.id||"")}" title="거래소에서 보기"><span>${esc(short(t))}</span><b>${p?p.med==null?"매물 없음":pr(p):"수집 전"}${p?.med!=null?`<small>${p.sample<3?`판매자 ${p.sample}명뿐`:`최저 ${pr(p,p.min)}`}</small>`:""}</b></button>`}).join("");
-  $("#ty").innerHTML=D.bases.map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===c.type}">${esc(short(t))}</button>`).join("");
+  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<3?`판매자 ${p.sample}명`:`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
+  document.documentElement.style.setProperty("--c",look(c.type)[0]);
+  $("#nm").innerHTML=icon(c.type)+esc(c.type);$("#lk").hidden=!N[c.type]?.id;$("#lk").dataset.o=N[c.type]?.id||"";
 }
 // 짧게 외울 말. 없는 옵션은 원문을 그대로 보여준다
 const WORD=[[/무작위 속성 부여/,"속성 부여 +1"],[/탈주 유배자 추가/,"탈주 유배자"],[/헌정품 무작위 변경 추가/,"헌정품 변경 추가"],[/베리시움/,"베리시움"],[/수정 .*추가 획득/,"수정 추가"],[/심연 지하/,"심연 지하"],[/거울 파편/,"거울 파편"],[/아즈메리 혼백.*추가/,"아즈메리 혼백"],[/금고.*추가 등장/,"금고 추가"],[/징조/,"징조"],[/에센스.*추가 등장/,"에센스 추가"],[/고유 몬스터가 속성/,"고유 몬스터 속성"]];
@@ -64,7 +102,7 @@ function jack(){
     const low=Math.min(...v.map(x=>x[1]));
     for(const[h,x]of v)if(x>=10&&x>=low*2&&bag[h].sample>=3){const k=P.wording(cat[h].text);if(!m.has(k))m.set(k,{text:cat[h].text,at:[]});const at=m.get(k).at,o=at.find(y=>y[0]===t);o?o[1]=Math.max(o[1],x):at.push([t,x])}}
   const a=[...m.values()];a.forEach(x=>x.at.sort((p,q)=>q[1]-p[1]));a.sort((p,q)=>q.at[0][1]-p.at[0][1]);
-  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li><span>${w?`<strong>${w[1]}</strong><small>${esc(x.text)}</small>`:`<strong>${esc(x.text)}</strong>`}</span><div>${x.at.map(([t,v])=>`<span>${esc(short(t))}</span><b>${num(v)}카</b>`).join("")}</div></li>`}).join("")||`<li class="mu">지금은 없습니다.</li>`;
+  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li${x.at.length>1||!w?' class="w"':""}><span title="${esc(x.text)}"><strong${w?"":' style="white-space:normal"'}>${esc(w?w[1]:x.text)}</strong>${w?`<small>${esc(x.text)}</small>`:""}</span><div>${x.at.map(([t,v])=>`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" title="${esc(t)}" aria-label="${esc(t)} ${num(v)}카">${icon(t)}${num(v)}카</button>`).join("")}</div></li>`}).join("")||`<li class="mu">10카 넘는 옵션이 지금은 없습니다.</li>`;
 }
 // 자동 기준: 일반 서판보다 20% 이상 비싸고 최소 3카. 판매자가 3명 미만인 일반 가격은 믿지 않는다
 function limit(){if(c.thr!=="auto")return{v:+c.thr};const n=(D.normal||{})[c.type],b=n&&n.sample>=3?ch(n):null;
@@ -75,21 +113,21 @@ function out(){
   const cat=D.cat[c.type]||{},bag=D.price[c.type]||{},rx=P.shortRegex(cat,[c.type]);
   const a=Object.entries(cat).map(([k,o])=>({text:o.text,kind:o.kind,rx:rx[k],p:bag[k],v:ch(bag[k])})).sort((x,y)=>(y.v??-1)-(x.v??-1));
   const known=a.filter(x=>x.v!=null),hit=known.filter(x=>x.v>=L.v*.98),rest=a.filter(x=>!hit.includes(x));
-  const twin=x=>{const w=P.wording(x.text),y=hit.includes(x)&&rest.find(y=>y.v!=null&&P.wording(y.text)===w);return y?`<small style="display:block;margin:0;white-space:normal">문구가 같은 ${pr(y.p)}짜리도 같이 잡힙니다. 거래소에서 확인하세요.</small>`:""};
-  const li=x=>`<li><span>${esc(x.text)}<small>${esc(x.kind)}</small>${twin(x)}${hit.includes(x)&&!x.rx?`<small class="err">정규식에 넣지 못했습니다</small>`:""}</span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b></li>`;
+  const twin=x=>{const w=P.wording(x.text),y=hit.includes(x)&&rest.find(y=>y.v!=null&&P.wording(y.text)===w);return y?`<small class="bl">문구가 같은 ${pr(y.p)}짜리도 같이 잡힙니다. 거래소에서 확인하세요.</small>`:""};
+  const li=x=>`<li><span>${esc(x.text)}${twin(x)}${hit.includes(x)&&!x.rx?`<small class="bl err">정규식에 넣지 못했습니다</small>`:""}</span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b></li>`;
   const parts=P.joinRegex(hit.map(x=>x.rx),LIMIT);
-  let h="";const why=L.why?`<p class="mu" style="margin-bottom:12px">${esc(L.why)}</p>`:"";
-  if(!known.length)h=`<p class="note">아직 수집 전입니다. 다음 수집 때 채워집니다.</p>`;
-  else if(!hit.length)h=`<p class="note">${num(L.v)}카 이상인 옵션이 없습니다.</p>`;
-  else{
-    if(hit.length===known.length)h=`<p class="note">제일 싼 옵션도 ${pr(known[known.length-1].p)}입니다. 옵션과 상관없이 팔 만한 서판이라, 비싼 것만 고르려면 기준을 올리세요.</p>`;
-    h+=parts.map((p,i)=>`<div class="rx"><code>${esc(p)}</code><button class="go" data-c="${esc(p)}">정규식 복사${parts.length>1?` ${i+1}/${parts.length}`:""}</button></div>`).join("");
-  }
-  $("#out").innerHTML=(known.length?why:"")+h+(hit.length?`<p class="mu">${num(L.v)}카 이상 ${hit.length}개</p><ul>${hit.map(li).join("")}</ul>`:"")+(rest.length?`<details><summary>기준 미만 ${rest.length}개 보기</summary><ul>${rest.map(li).join("")}</ul></details>`:"");
+  let n=L.why||`${num(L.v)}카 이상 옵션`;
+  if(!known.length)n="아직 수집 전입니다. 다음 수집 때 채워집니다.";
+  else if(!hit.length)n=`${num(L.v)}카 이상인 옵션이 없습니다.`;
+  else{n+=`, ${hit.length}개`;if(hit.length===known.length)n=`제일 싼 옵션도 ${pr(known[known.length-1].p)}입니다. 비싼 것만 고르려면 기준을 올리세요.`}
+  $("#out").innerHTML=`<p class="mu why">${esc(n)}</p>`+parts.map((p,i)=>`<button class="go" data-c="${esc(p)}">정규식 복사${parts.length>1?` ${i+1}/${parts.length}`:""}<code>${esc(p)}</code></button>`).join("")
+  +`<div class="sc"><ul class="op hi${all?"":" cut"}">${hit.map(li).join("")}</ul>${hit.length>5&&!all?`<button class="more" data-all>비싼 옵션 ${hit.length-5}개 더 보기</button>`:""}${rest.length?`<details${wide.matches?" open":""}><summary>기준 미만 ${rest.length}개</summary><ul class="op lo">${rest.map(li).join("")}</ul></details>`:""}</div>`;
 }
-$("#th").innerHTML=`<button data-h="auto">일반 서판보다 비싼 것</button>`+[2,2.5,3].map(v=>`<button data-h="${v}">${v}카 이상</button>`).join("")+`<label>직접 <input id="thr" type="number" inputmode="decimal" min="0" step="any" value="${+c.thr||""}">카</label>`;
+const wide=matchMedia("(min-width:960px)"),place=()=>{$("#use1").innerHTML=wide.matches?$("#use").innerHTML:"";$("#use2").innerHTML=wide.matches?"":$("#use").innerHTML;$("#use2").hidden=wide.matches};place();wide.addEventListener("change",()=>{place();if(D)out()});
+$("#th").innerHTML=`<button data-h="auto">일반보다 비싼 것</button>`+[2,2.5,3].map(v=>`<button data-h="${v}">${v}카</button>`).join("")+`<label><input id="thr" type="number" inputmode="decimal" min="0" step="any" placeholder="직접" aria-label="기준 직접 입력(카오스)" value="${+c.thr||""}">카</label>`;
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!D)return;const s=b.dataset;
-  if(s.t){c.type=s.t;save();head();out()}
+  if(s.t){c.type=s.t;all=false;save();head();out();if(b.closest("#jk")&&!wide.matches)$(".main").scrollIntoView({behavior:"smooth"})}
+  else if("all"in s){all=true;out()}
   else if(s.h){c.thr=s.h==="auto"?"auto":+s.h;$("#thr").value=+s.h||"";save();out()}
   else if(s.c){try{await navigator.clipboard.writeText(s.c);toast("정규식을 복사했습니다")}catch{prompt("복사하세요",s.c)}}
   else if(s.o)open(`https://poe.kakaogames.com/trade2/search/poe2/${encodeURIComponent(D.league)}/${s.o}`,"_blank","noopener")});
