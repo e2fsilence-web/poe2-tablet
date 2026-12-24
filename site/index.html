@@ -28,13 +28,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .go{display:grid;width:100%;background:var(--c);color:#15191a;border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:17px;font-weight:700;text-align:center}
 .go code{font:12px ui-monospace,Consolas,"Noto Sans KR",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}.go:active{transform:translateY(1px)}
 ul,ol{list-style:none;padding:0}
-.op li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--s2);font-size:14px}.op li:last-child{border:0}.op b{white-space:nowrap;font-weight:700;font-size:15px}.op.hi b{color:#ffd43b;font-weight:800;font-size:18px}.op small{display:block;color:var(--mu);font-size:12px}
+.op li{display:flex;padding:2px 0;border-bottom:1px solid var(--s2);font-size:14px}.op li:last-child{border:0}.op b{white-space:nowrap;font-weight:700;font-size:15px}.op.hi b{color:#ffd43b;font-weight:800;font-size:18px}.op.hi .tx{font-size:15.5px;font-weight:600}.op small{display:block;color:var(--mu);font-size:12px}
 .op.lo{color:var(--mu)}.op.lo b{font-weight:400}
 .more{color:var(--mu);font-size:13px;min-height:34px;width:100%;text-align:left}
 summary{cursor:pointer;color:var(--mu);font-size:13px;min-height:34px;display:flex;align-items:center}summary:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 8px 0 2px}[open]>summary:before{transform:rotate(45deg)}
-#jk{margin-top:4px}.jk li{border-bottom:1px solid var(--s1)}.jk a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 6px;margin:0 -6px;border-radius:6px;text-decoration:none;font-size:15px}.jk a:hover,.op a:hover{background:var(--s2)}
-.jk em{font-style:normal;font-weight:700;color:var(--k)}.jk b{font-weight:800;font-size:21px;line-height:1.15;white-space:nowrap;color:#ffd43b;letter-spacing:-.01em}.jk b.big{font-size:27px}.jk i{font-style:normal;font-size:.62em;font-weight:700;margin-left:2px}
-.op a{display:flex;justify-content:space-between;gap:12px;flex:1;text-decoration:none;border-radius:6px;margin:0 -6px;padding:0 6px}.op a:hover span,.jk a:hover span{text-decoration:underline;text-decoration-color:var(--mu);text-underline-offset:3px}
+.j{background:var(--s1);border-radius:12px;padding:14px}.j h2{margin-bottom:2px}#jk{margin-top:10px}
+.jk li+li a{border-bottom:1px solid var(--s2)}.jk li:last-child a{border:0}
+.jk a{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:11px;min-height:50px;text-decoration:none;font-size:17px;font-weight:600;line-height:1.25}
+.jk a:hover{background:var(--s2)}.jk em{font-style:normal;font-weight:800;color:var(--k)}
+.jk .ic{width:34px;height:34px;border-radius:10px 10px 4px 4px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 17%,transparent)}.jk svg{width:21px;height:21px}
+.jk b{font-weight:800;font-size:19px;color:#ffd43b;white-space:nowrap;text-align:right}
+.jk .top{grid-template-columns:44px 1fr auto;padding:12px;margin-bottom:6px;border-radius:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--k) 30%,var(--s1)),color-mix(in srgb,#ffd43b 13%,var(--s1)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ffd43b 60%,transparent);font-size:18px}
+.jk .top .ic{width:44px;height:44px;background:color-mix(in srgb,var(--k) 28%,var(--bg))}.jk .top svg{width:27px;height:27px}.jk .top b{font-size:26px}.jk .top u{display:block;width:max-content;text-decoration:none;font-size:12px;font-weight:700;color:#ffd43b;margin-bottom:1px}
+.op a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;flex:1;min-height:42px;text-decoration:none;border-radius:6px;margin:0 -6px;padding:0 6px}.tag{font-size:12px;font-weight:700;border-radius:5px;padding:2px 6px;color:#9fc3f2;background:#9fc3f21f}.tag.s{color:#e3b0dc;background:#e3b0dc1f}
+.op a:hover .tx{text-decoration:underline;text-decoration-color:var(--mu);text-underline-offset:3px}
 ol{counter-reset:n;display:grid;gap:5px}ol li{counter-increment:n;padding-left:20px;position:relative;font-size:14px;color:var(--mu)}ol li:before{content:counter(n);position:absolute;left:0;color:var(--tx);font-weight:700}ol b{color:var(--tx);font-weight:700}ol em{font-style:normal;font-weight:700;color:#eac25e}
 footer{color:var(--mu);font-size:11.5px}
 #t{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;white-space:nowrap;z-index:9}#t[hidden]{display:none}
@@ -43,8 +50,9 @@ footer{color:var(--mu);font-size:11.5px}
 .pg{height:100vh;min-height:620px;padding:18px 24px 14px;gap:14px 24px;grid-template:"h h h" auto "a m j" minmax(0,1fr) "f f f" auto / 300px minmax(0,1fr) 340px}
 header{grid-area:h}.side{display:contents}.a{grid-area:a;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto}.main{grid-area:m;display:flex;flex-direction:column;min-height:0;padding:18px 20px}#out{min-height:0;display:flex;flex-direction:column;flex:1}.sc{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.j{grid-area:j;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}footer{grid-area:f}
 h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);gap:9px}.ty button{grid-template-columns:auto 1fr;justify-items:start;column-gap:9px;padding:9px 6px 8px 14px;text-align:left}.ty svg{grid-row:1/4;align-self:center;width:28px;height:28px}
-.op li{font-size:15px;padding:8px 8px 8px 0}.op.lo b{font-size:16px}.op.hi b{font-size:20px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.jk a{font-size:16px}.jk b{font-size:23px}.jk b.big{font-size:30px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
-@media(min-width:960px) and (max-height:800px){.jk a{padding:4px 6px;font-size:15px}.jk b{font-size:20px}.jk b.big{font-size:25px}}
+.op li{font-size:15px;padding:1px 8px 1px 0}.op.hi .tx{font-size:16px}.op.lo b{font-size:16px}.op.hi b{font-size:19px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.j{padding:16px 18px}.jk a{min-height:46px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
+@media(min-width:960px) and (max-height:800px){.jk li+li a{min-height:37px;font-size:16px}.jk li+li .ic{width:28px;height:28px}.jk li+li svg{width:18px;height:18px}.jk .top{padding:8px 12px}.jk b{font-size:18px}}
+@media(min-width:960px) and (max-width:1499px){.jk .top{grid-template-columns:36px 1fr auto;gap:10px;font-size:16px;letter-spacing:-.02em}.jk .top .ic{width:36px;height:36px}.jk .top b{font-size:23px}}
 @media(min-width:1500px){.pg{max-width:1500px;grid-template-columns:340px minmax(0,1fr) 400px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div class="pg">
@@ -103,7 +111,7 @@ function jack(){
     const low=v.length?v[v.length-1][1]:0;
     for(const[h,x]of v)if(x>=10&&x>=low*2&&bag[h].sample>=3){const k=P.wording(cat[h].text);if(seen.has(k))continue;seen.add(k);a.push({t,x,text:cat[h].text,id:bag[h].id})}}
   a.sort((p,q)=>q.x-p.x);
-  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li>${link(x.id,`<span><em>${esc(tiny(x.t))}</em>에 ${esc(w?w[1]:x.text)}</span><b${x.x>=30?' class="big"':""}>${num(x.x)}<i>카</i></b>`,` style="--k:${look(x.t)[0]}" title="${esc(x.t+": "+x.text)}"`)}</li>`}).join("")||`<li class="mu">10카 넘는 옵션이 지금은 없습니다.</li>`;
+  $("#jk").innerHTML=a.map((x,i)=>{const w=WORD.find(y=>y[0].test(x.text));return`<li>${link(x.id,`<span class="ic">${icon(x.t)}</span><span>${i?"":"<u>최고가</u>"}<em>${esc(tiny(x.t))}</em>에 ${esc(w?w[1]:x.text)}</span><b>${num(x.x)}카</b>`,`${i?"":' class="top"'} style="--k:${look(x.t)[0]}" title="${esc(x.t+": "+x.text)}"`)}</li>`}).join("")||`<li class="mu">10카 넘는 옵션이 지금은 없습니다.</li>`;
   $("#jm").hidden=a.length<=8||!$("#jk").classList.contains("cut");$("#jm").textContent=`대박 옵션 ${a.length-8}개 더 보기`;
 }
 // 자동 기준: 일반 서판보다 20% 이상 비싸고 최소 3카. 판매자가 3명 미만인 일반 가격은 믿지 않는다
@@ -116,7 +124,7 @@ function out(){
   const a=Object.entries(cat).map(([k,o])=>({text:o.text,kind:o.kind,rx:rx[k],p:bag[k],v:ch(bag[k])})).sort((x,y)=>(y.v??-1)-(x.v??-1));
   const known=a.filter(x=>x.v!=null),hit=known.filter(x=>x.v>=L.v*.98),rest=a.filter(x=>!hit.includes(x));
   const twin=x=>{const w=P.wording(x.text),y=hit.includes(x)&&rest.find(y=>y.v!=null&&P.wording(y.text)===w);return y?`<small class="bl">문구가 같은 ${pr(y.p)}짜리도 같이 잡힙니다. 거래소에서 확인하세요.</small>`:""};
-  const li=x=>`<li>${link(x.p?.id,`<span>${esc(x.text)}${twin(x)}${hit.includes(x)&&!x.rx?`<small class="bl err">정규식에 넣지 못했습니다</small>`:""}</span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b>`)}</li>`;
+  const li=x=>`<li>${link(x.p?.id,`${x.kind?`<span class="tag${x.kind==="접미"?" s":""}">${x.kind}</span>`:"<span></span>"}<span class="tx">${esc(x.text)}${twin(x)}${hit.includes(x)&&!x.rx?`<small class="bl err">정규식에 넣지 못했습니다</small>`:""}</span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b>`)}</li>`;
   const parts=P.joinRegex(hit.map(x=>x.rx),LIMIT);
   let n=L.why||`${num(L.v)}카 이상 옵션`;
   if(!known.length)n="아직 수집 전입니다. 다음 수집 때 채워집니다.";
