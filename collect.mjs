@@ -30,6 +30,7 @@ async function call(path, body, kind) {
     if (r.status === 429 && kind) continue;
     if (r.status >= 500) { await P.sleep(5000); continue; }
     // 막히면 우회하지 않고 멈춘다
+    if (r.status >= 300 && r.status < 400) console.log("이동 요청:", (r.headers.get("location") || "").split("?")[0]);
     if (r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400)) throw new Blocked(`거래소가 이 서버의 조회를 거절했습니다 (${r.status}, ${path.split("/")[0]})`);
     const t = await r.text(); let j;
     try { j = JSON.parse(t); } catch { throw new Blocked(`거래소가 시세 대신 다른 화면을 보냈습니다 (${r.status})`); }
@@ -110,6 +111,6 @@ async function main() {
 const START = Date.now();
 let fail = "";
 try { await main(); } catch (e) { if (!(e instanceof TimeUp)) fail = e.message; }
-D.updated = fail ? D.updated : Date.now(); D.error = fail; save();
+D.updated = fail && !count ? D.updated : Date.now(); D.error = fail; save();
 console.log(`검색 ${count}회. ${fail || "정상 종료"}`);
 if (fail) console.log(`::error::${fail}`);
