@@ -1,13 +1,13 @@
 name: 시세 수집
 on:
   schedule:
-    # GitHub 예약은 자주 늦거나 빠진다. 30분마다 깨워서 마지막 수집이 100분 넘었을 때만 실제로 수집한다
+    # GitHub 예약은 자주 늦거나 빠진다. 30분마다 깨워서 마지막 수집이 20분 넘었을 때만 실제로 수집한다
     - cron: "13,43 * * * *"
   workflow_dispatch:
     inputs:
       minutes:
         description: 수집 시간(분)
-        default: "12"
+        default: "50"
 permissions:
   contents: write
   pages: write
@@ -28,12 +28,16 @@ jobs:
         with: { node-version: 22 }
       - id: gate
         name: 수집할 때가 됐는지 확인
-        run: node -e 'const d=JSON.parse(require("fs").readFileSync("site/data.json"));const m=(Date.now()-(d.updated||0))/6e4;const go=process.env.GITHUB_EVENT_NAME!=="schedule"||m>100;console.log("마지막 수집 "+Math.round(m)+"분 전, 수집 "+go);require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"go="+go+"\n")'
+        run: node -e 'const d=JSON.parse(require("fs").readFileSync("site/data.json"));const m=(Date.now()-(d.updated||0))/6e4;const go=process.env.GITHUB_EVENT_NAME!=="schedule"||m>20;console.log("마지막 수집 "+Math.round(m)+"분 전, 수집 "+go);require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"go="+go+"\n")'
       - name: 거래소에서 시세 읽기
         if: steps.gate.outputs.go == 'true'
-        run: node collect.mjs
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          node collect.mjs
         env:
-          MINUTES: ${{ inputs.minutes || '35' }}
+          PUBLISH: "1"
+          MINUTES: ${{ inputs.minutes || '50' }}
       - name: 결과 저장
         if: steps.gate.outputs.go == 'true'
         run: |

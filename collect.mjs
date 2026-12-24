@@ -1,5 +1,6 @@
 // 로그인 없이 카카오 POE2 거래소를 읽어 site/data.json 을 만든다.
 import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import "./lib/core.cjs";
 const P = globalThis.PTM;
 const HOST = process.env.TRADE_HOST || "https://poe.kakaogames.com";
@@ -11,7 +12,9 @@ class Blocked extends Error {}
 class TimeUp extends Error {}
 let D = {}; try { D = JSON.parse(readFileSync(FILE, "utf8")); } catch {}
 const lim = new P.Limiter();
-let count = 0;
+let count = 0, reads = 0;
+const HOT_EVERY = 25 * 60e3; // 비싼 옵션과 일반 서판 갱신 간격
+const MAX_READS = 165; // 한 번 실행에서 매물을 읽는 횟수. 거래소의 6시간 1000회 한도를 시간당으로 나눈 값
 
 async function call(path, body, kind) {
   for (let i = 0; i < 4; i++) {
@@ -35,6 +38,7 @@ async function call(path, body, kind) {
     try { j = JSON.parse(t); } catch { throw new Blocked(`거래소가 시세 대신 다른 화면을 보냈습니다 (${r.status})`); }
     if (j.error) throw new Error(`거래소 오류: ${j.error.message} (${r.status})`);
     if (kind === "search") count++;
+    if (kind === "fetch") reads++;
     return j;
   }
   throw new Error("거래소가 계속 응답하지 않습니다");
@@ -74,6 +78,17 @@ async function recent(q, n) {
   return { s, got };
 }
 const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
+async function price(q, bag, key, cat) {
+  let x;
+  try { x = await recent(q, 10); bad = 0; } catch (e) {
+    // 옵션 하나의 오류로 전체가 멈추지 않게 하되, 연달아 실패하면 중단
+    if (e instanceof Blocked || e instanceof TimeUp || ++bad >= 5) throw e;
+    console.log(`건너뜀 ${key}: ${e.message}`); return;
+  }
+  x.got.forEach((l) => P.learn(cat, l.item));
+  bag[key] = entry(x);
+}
+
 // 서판 한 종류를 싼 매물부터 한 장씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
 // 판매자가 충분히 모인 옵션은 다음 검색에서 빼므로, 뒤로 갈수록 비싼 옵션만 남는다.
 const NEED = 12; // 비싼 옵션은 판매자 12명, 일반 서판보다 싼 옵션은 6명이면 충분하다
@@ -144,31 +159,58 @@ async function main() {
   // 안 쓰는 예전 항목(고유 서판, 수치별) 정리
   delete D.uniques; delete D.price["*"];
   for (const b of Object.values(D.price)) for (const k in b) if (k.includes("@")) delete b[k];
-  // 일반 등급 서판 가격은 매번 먼저 갱신
-  D.normal ||= {};
-  const raw = {};
-  for (const t of D.bases) raw[t] = await recent({ type: t, rarity: "normal" }, 30);
+  D.normal ||= {}; D.swept ||= {};
+  for (;;) {
+    if (Date.now() - (D.hotAt || 0) > HOT_EVERY) { await hot(); continue; }
+    // 남는 여유로 싼 옵션까지 한 종류씩 훑는다. 값이 오른 옵션은 여기서 발견돼 다음부터 자주 갱신된다
+    const t = [...D.bases].sort((x, y) => (D.swept[x] || 0) - (D.swept[y] || 0))[0];
+    if (reads < MAX_READS - 85 && Date.now() - (D.swept[t] || 0) > 2 * 3600e3) { await cold(t); continue; }
+    const wait = D.hotAt + HOT_EVERY - Date.now() + 1000;
+    if (Date.now() + wait + 9 * 60e3 > END) break; // 다음 바퀴를 끝낼 시간이 없으면 마친다
+    await P.sleep(wait);
+  }
+}
+const chaos = (x) => x.med / (x.cr || D.rates.chaos);
+function hotKeys(t) {
+  const bag = D.price[t] || {}, n = D.normal[t];
+  const line = Math.max(3, n?.sample >= 3 ? chaos(n) * 1.2 : 0) * 0.85;
+  return Object.keys(D.cat[t] || {}).filter((h) => bag[h]?.med && chaos(bag[h]) >= line).sort((a, b) => chaos(bag[b]) - chaos(bag[a])).slice(0, 12);
+}
+async function hot() {
+  const t0 = Date.now(), c0 = count, r0 = reads, raw = {};
+  for (const t of D.bases) raw[t] = await recent({ type: t, rarity: "normal" }, 20);
   tuneRates();
   for (const t of D.bases) D.normal[t] = entry(raw[t]);
-  console.log("환율", JSON.stringify(D.rates)); save();
-  // 가장 오래전에 본 서판부터. 한 종류를 다 볼 때마다 저장
-  D.swept ||= {};
-  for (const t of [...D.bases].sort((x, y) => (D.swept[x] || 0) - (D.swept[y] || 0))) {
-    const cat = (D.cat[t] ||= {}), before = count;
-    if (Date.now() - (D.learned[t] || 0) > DAY) { // 새 옵션이 있는지 하루 한 번 비싼 매물·최신 매물도 확인
-      for (const sort of [{ price: "desc" }, { indexed: "desc" }]) for (const r of await items(await search({ type: t }, sort), 60)) P.learn(cat, r.item);
-      D.learned[t] = Date.now();
-    }
-    await priceAll(t); await fillLinks(t);
-    D.swept[t] = Date.now(); save();
-    console.log(`${t}: 검색 ${count - before}회, ${Math.round((Date.now() - START) / 1000)}초째`);
+  let n = 0;
+  for (const t of D.bases) for (const h of hotKeys(t)) { await price({ type: t, hash: h, neg: D.cat[t][h].neg }, D.price[t], h, D.cat[t]); n++; }
+  D.hotAt = t0; publish();
+  console.log(`비싼 옵션 ${n}개와 일반 8종: ${Math.round((Date.now() - t0) / 1000)}초, 검색 ${count - c0}회, 읽기 ${reads - r0}회. 환율 ${JSON.stringify(D.rates)}`);
+}
+async function cold(t) {
+  const t0 = Date.now(), c0 = count, r0 = reads, cat = (D.cat[t] ||= {});
+  if (Date.now() - (D.learned[t] || 0) > DAY) { // 새 옵션이 있는지 하루 한 번 비싼 매물·최신 매물도 확인
+    for (const sort of [{ price: "desc" }, { indexed: "desc" }]) for (const r of await items(await search({ type: t }, sort), 50)) P.learn(cat, r.item);
+    D.learned[t] = Date.now();
   }
+  await priceAll(t); await fillLinks(t);
+  D.swept[t] = Date.now(); publish();
+  console.log(`${t} 전체 훑기: ${Math.round((Date.now() - t0) / 1000)}초, 검색 ${count - c0}회, 읽기 ${reads - r0}회`);
+}
+// 저장하고 바로 GitHub에 올린다. 사이트는 이 파일을 직접 읽으므로 다시 배포할 필요가 없다
+function publish() {
+  D.updated = Date.now(); D.error = ""; save();
+  if (!process.env.PUBLISH) return;
+  const git = (...a) => execFileSync("git", a, { stdio: "pipe" }), body = readFileSync(FILE);
+  for (let i = 0; i < 3; i++) try {
+    git("fetch", "origin", "main"); git("reset", "--hard", "origin/main"); writeFileSync(FILE, body);
+    git("add", FILE); git("commit", "-m", "시세 갱신"); git("push", "origin", "HEAD:main"); return;
+  } catch (e) { console.log("올리기 재시도", String(e.stderr || e.message).slice(0, 200)); }
 }
 const START = Date.now();
 let fail = "";
 try { await main(); } catch (e) { if (!(e instanceof TimeUp)) fail = e.message; }
-D.updated = fail && !count ? D.updated : Date.now(); D.error = fail; save();
+D.error = fail; save();
 console.log(`잔여 횟수 확인: 10회 이상 ${uses.ok}, 미만 제외 ${uses.low}, 못 읽음 ${uses.unknown}`);
 if (process.env.VERBOSE) console.log("한도", JSON.stringify(Object.fromEntries(Object.entries(lim.s).map(([k, v]) => [k, v.rules]))));
-console.log(`검색 ${count}회. ${fail || "정상 종료"}`);
+console.log(`검색 ${count}회, 읽기 ${reads}회. ${fail || "정상 종료"}`);
 if (fail) console.log(`::error::${fail}`);

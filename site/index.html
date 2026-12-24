@@ -63,7 +63,7 @@ h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);ga
 <div class="th" id="th"></div><div id="out"></div></section>
 <section class="j"><h2>대박 서판 옵션</h2><ul class="jk cut" id="jk"></ul><button class="more" id="jm" data-jall hidden></button></section>
 <div id="use2"></div>
-<footer>만든이 JJ. 최근 3시간 안에 올라온 즉시구입, 잔여 10회 매물만 셉니다(적으면 하루). 가격은 싼 순서로 판매자 20~30명의 중앙값이고, 혼자 뚝 떨어진 가격은 뺍니다. <span lang="en">This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</span></footer>
+<footer>만든이 JJ. 최근 3시간 안에 올라온 즉시구입, 잔여 10회 매물만 셉니다(적으면 하루). 가격은 싼 순서로 판매자 10~20명의 중앙값이고, 혼자 뚝 떨어진 가격은 뺍니다. <span lang="en">This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</span></footer>
 </div><div id="t" hidden></div>
 <template id="use"><h2>사용법</h2><ol>
 <li><b>모으기</b> 종류별로 나눠 모으기. <em>서판 보관함 추천</em></li>
@@ -143,6 +143,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(s.c){try{await navigator.clipboard.writeText(s.c);toast("정규식을 복사했습니다")}catch{prompt("복사하세요",s.c)}}
   else if(s.o)open(url(s.o),"_blank","noopener")});
 $("#thr").addEventListener("input",e=>{if(+e.target.value>0){c.thr=+e.target.value;save();if(D)out()}});
-async function load(){try{const r=await fetch("data.json?"+Math.floor(Date.now()/6e4));if(!r.ok)throw 0;const d=await r.json();if(!d.bases||!d.rates.chaos)throw 0;D=d;if(!D.bases.includes(c.type))c.type=D.bases[0];head();jack();out()}catch(e){if(!D)$("#st").innerHTML='<span class="err">시세를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.</span>'}}
+async function load(){try{
+  // 저장소의 최신 시세를 바로 읽고, 안 되면 사이트에 같이 올라간 파일을 쓴다
+  const read=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+  const got=(await Promise.allSettled([read("https://raw.githubusercontent.com/e2fsilence-web/poe2-tablet/main/site/data.json"),read("data.json?"+Math.floor(Date.now()/6e4))])).filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const d=got[0];if(!d)throw 0;if(!d.bases||!d.rates.chaos)throw 0;D=d;if(!D.bases.includes(c.type))c.type=D.bases[0];head();jack();out()}catch(e){if(!D)$("#st").innerHTML='<span class="err">시세를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.</span>'}}
 load();setInterval(load,3e5);
 </script></body></html>
