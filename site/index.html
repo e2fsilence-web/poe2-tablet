@@ -18,19 +18,29 @@ button,input{background:var(--s2);border:1px solid var(--ln);border-radius:6px;m
 .note{border-left:3px solid var(--ac);padding:2px 0 2px 12px;margin:0 0 14px;font-size:15px}
 ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--s2)}li b{white-space:nowrap;color:var(--ac);font-weight:700}li small{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}
 details{margin-top:16px}summary{cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center}summary:before{content:"▸";margin-right:8px}[open]>summary:before{content:"▾"}details li b{color:var(--mu);font-weight:400}
+.jk{margin-top:6px}.jk li{align-items:center}.jk strong{display:block;font-size:19px;font-weight:700;color:var(--ac);line-height:1.3}.jk span small{margin:0;white-space:normal;display:block}
+.jk div{display:grid;grid-template-columns:auto auto;gap:0 10px;text-align:right;flex:none}.jk div span{color:var(--mu)}.jk div b{color:var(--tx)}
+ol{list-style:none;padding:0;counter-reset:n}ol li{display:block;position:relative;padding-left:30px;counter-increment:n}ol li:before{content:counter(n);position:absolute;left:4px;color:var(--ac);font-weight:700}ol li b{color:var(--tx);margin-right:6px}
 footer{color:var(--mu);font-size:13px;margin-top:40px}
 #t{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;white-space:nowrap}#t[hidden]{display:none}
 @media(max-width:420px){.nm{column-gap:18px}.nm button{font-size:15px}}
 </style></head><body><div class="in">
 <h1>POE2 서판 시세</h1><p id="st" role="status">시세를 불러오는 중</p>
 <h2>일반 등급 서판 가격</h2><div class="nm" id="nm"></div>
+<h2>이 말이 보이면 멈추기</h2><p class="mu">10카 넘는 옵션만 모았습니다. 시세가 바뀌면 목록도 바뀝니다.</p><ul class="jk" id="jk"></ul>
 <h2>비싼 옵션 정규식</h2><div class="ty" id="ty"></div>
 <div class="th" id="th"></div><div id="out"></div>
+<h2>사용법</h2><ol>
+<li><b>모으기</b> 서판을 종류별로 탭을 나눠 모읍니다. 섞여 있으면 엉뚱한 서판도 잡힙니다.</li>
+<li><b>거르기</b> 정규식을 보관함 검색창에 붙여넣고, 불 들어온 것만 뺍니다. 나머지는 내 지도에 씁니다.</li>
+<li><b>빈 서판</b> 일반 등급이 비싼 종류는 그대로 팔아도 됩니다. 옵션이 나쁘게 붙으면 빈 서판보다 싸집니다.</li>
+<li><b>확인하기</b> 10카 넘는 건 거래소에서 한 번 더 봅니다. 여기 가격은 옵션 하나 기준 호가라, 수치가 높거나 좋은 옵션이 둘이면 더 받을 수 있습니다.</li>
+</ol>
 <footer>만든이 JJ<br>즉시구입, 잔여 10회 매물만 (매물마다 횟수 확인). 가격은 싼 매물 10개의 중앙값(판매자당 1개)입니다.<br>This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</footer>
 </div><div id="t" hidden></div>
 <script src="core.js"></script><script>
-const P=PTM,$=s=>document.querySelector(s),KEY="ptm2",LIMIT=250;
-let c={type:"의식 서판",thr:3};try{Object.assign(c,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
+const P=PTM,$=s=>document.querySelector(s),KEY="ptm3",LIMIT=250;
+let c={type:"의식 서판",thr:"auto"};try{Object.assign(c,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
 let D;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}};
 const esc=s=>String(s).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
 const num=n=>n>=100?Math.round(n).toLocaleString():String(Math.round(n*10)/10);
@@ -46,29 +56,44 @@ function head(){
   $("#nm").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-o="${esc(p?.id||"")}" title="거래소에서 보기"><span>${esc(short(t))}</span><b>${p?p.med==null?"매물 없음":pr(p):"수집 전"}${p?.med!=null?`<small>${p.sample<3?`판매자 ${p.sample}명뿐`:`최저 ${pr(p,p.min)}`}</small>`:""}</b></button>`}).join("");
   $("#ty").innerHTML=D.bases.map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===c.type}">${esc(short(t))}</button>`).join("");
 }
+// 짧게 외울 말. 없는 옵션은 원문을 그대로 보여준다
+const WORD=[[/무작위 속성 부여/,"속성 부여 +1"],[/탈주 유배자 추가/,"탈주 유배자"],[/헌정품 무작위 변경 추가/,"헌정품 변경 추가"],[/베리시움/,"베리시움"],[/수정 .*추가 획득/,"수정 추가"],[/심연 지하/,"심연 지하"],[/거울 파편/,"거울 파편"],[/아즈메리 혼백.*추가/,"아즈메리 혼백"],[/금고.*추가 등장/,"금고 추가"],[/징조/,"징조"],[/에센스.*추가 등장/,"에센스 추가"],[/고유 몬스터가 속성/,"고유 몬스터 속성"]];
+function jack(){
+  const m=new Map();
+  for(const t of D.bases){const cat=D.cat[t]||{},bag=D.price[t]||{},v=Object.keys(cat).map(h=>[h,ch(bag[h])]).filter(x=>x[1]!=null);
+    const low=Math.min(...v.map(x=>x[1]));
+    for(const[h,x]of v)if(x>=10&&x>=low*2&&bag[h].sample>=3){const k=P.wording(cat[h].text);if(!m.has(k))m.set(k,{text:cat[h].text,at:[]});const at=m.get(k).at,o=at.find(y=>y[0]===t);o?o[1]=Math.max(o[1],x):at.push([t,x])}}
+  const a=[...m.values()];a.forEach(x=>x.at.sort((p,q)=>q[1]-p[1]));a.sort((p,q)=>q.at[0][1]-p.at[0][1]);
+  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li><span>${w?`<strong>${w[1]}</strong><small>${esc(x.text)}</small>`:`<strong>${esc(x.text)}</strong>`}</span><div>${x.at.map(([t,v])=>`<span>${esc(short(t))}</span><b>${num(v)}카</b>`).join("")}</div></li>`}).join("")||`<li class="mu">지금은 없습니다.</li>`;
+}
+// 자동 기준: 일반 서판보다 20% 이상 비싸고 최소 3카. 판매자가 3명 미만인 일반 가격은 믿지 않는다
+function limit(){if(c.thr!=="auto")return{v:+c.thr};const n=(D.normal||{})[c.type],b=n&&n.sample>=3?ch(n):null;
+  return b&&b*1.2>3?{v:b*1.2,why:`일반 서판 ${num(b)}카보다 20% 이상 비싼 옵션`}:{v:3,why:b?`일반 서판이 ${pr(n)}로 싸서 3카 이상으로 골랐습니다`:"일반 서판 매물이 적어 3카 이상으로 골랐습니다"}}
 function out(){
-  $("#th").querySelectorAll("[data-h]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.h===+c.thr));
+  const L=limit();
+  $("#th").querySelectorAll("[data-h]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.h===String(c.thr)));
   const cat=D.cat[c.type]||{},bag=D.price[c.type]||{},rx=P.shortRegex(cat,[c.type]);
   const a=Object.entries(cat).map(([k,o])=>({text:o.text,kind:o.kind,rx:rx[k],p:bag[k],v:ch(bag[k])})).sort((x,y)=>(y.v??-1)-(x.v??-1));
-  const known=a.filter(x=>x.v!=null),hit=known.filter(x=>x.v>=c.thr*.98),rest=a.filter(x=>!hit.includes(x));
-  const li=x=>`<li><span>${esc(x.text)}<small>${esc(x.kind)}</small></span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b></li>`;
+  const known=a.filter(x=>x.v!=null),hit=known.filter(x=>x.v>=L.v*.98),rest=a.filter(x=>!hit.includes(x));
+  const twin=x=>{const w=P.wording(x.text),y=hit.includes(x)&&rest.find(y=>y.v!=null&&P.wording(y.text)===w);return y?`<small style="display:block;margin:0;white-space:normal">문구가 같은 ${pr(y.p)}짜리도 같이 잡힙니다. 거래소에서 확인하세요.</small>`:""};
+  const li=x=>`<li><span>${esc(x.text)}<small>${esc(x.kind)}</small>${twin(x)}${hit.includes(x)&&!x.rx?`<small class="err">정규식에 넣지 못했습니다</small>`:""}</span><b>${x.v==null?x.p?"매물 없음":"수집 전":pr(x.p)}</b></li>`;
   const parts=P.joinRegex(hit.map(x=>x.rx),LIMIT);
-  let h="";
+  let h="";const why=L.why?`<p class="mu" style="margin-bottom:12px">${esc(L.why)}</p>`:"";
   if(!known.length)h=`<p class="note">아직 수집 전입니다. 다음 수집 때 채워집니다.</p>`;
-  else if(!hit.length)h=`<p class="note">${num(c.thr)}카 이상인 옵션이 없습니다.</p>`;
+  else if(!hit.length)h=`<p class="note">${num(L.v)}카 이상인 옵션이 없습니다.</p>`;
   else{
     if(hit.length===known.length)h=`<p class="note">제일 싼 옵션도 ${pr(known[known.length-1].p)}입니다. 옵션과 상관없이 팔 만한 서판이라, 비싼 것만 고르려면 기준을 올리세요.</p>`;
     h+=parts.map((p,i)=>`<div class="rx"><code>${esc(p)}</code><button class="go" data-c="${esc(p)}">정규식 복사${parts.length>1?` ${i+1}/${parts.length}`:""}</button></div>`).join("");
   }
-  $("#out").innerHTML=h+(hit.length?`<p class="mu">${num(c.thr)}카 이상 ${hit.length}개</p><ul>${hit.map(li).join("")}</ul>`:"")+(rest.length?`<details><summary>기준 미만 ${rest.length}개 보기</summary><ul>${rest.map(li).join("")}</ul></details>`:"");
+  $("#out").innerHTML=(known.length?why:"")+h+(hit.length?`<p class="mu">${num(L.v)}카 이상 ${hit.length}개</p><ul>${hit.map(li).join("")}</ul>`:"")+(rest.length?`<details><summary>기준 미만 ${rest.length}개 보기</summary><ul>${rest.map(li).join("")}</ul></details>`:"");
 }
-$("#th").innerHTML=[2,2.5,3].map(v=>`<button data-h="${v}">${v}카 이상</button>`).join("")+`<label>직접 <input id="thr" type="number" inputmode="decimal" min="0" step="any" value="${+c.thr||3}">카</label>`;
+$("#th").innerHTML=`<button data-h="auto">일반 서판보다 비싼 것</button>`+[2,2.5,3].map(v=>`<button data-h="${v}">${v}카 이상</button>`).join("")+`<label>직접 <input id="thr" type="number" inputmode="decimal" min="0" step="any" value="${+c.thr||""}">카</label>`;
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!D)return;const s=b.dataset;
   if(s.t){c.type=s.t;save();head();out()}
-  else if(s.h){c.thr=+s.h;$("#thr").value=s.h;save();out()}
+  else if(s.h){c.thr=s.h==="auto"?"auto":+s.h;$("#thr").value=+s.h||"";save();out()}
   else if(s.c){try{await navigator.clipboard.writeText(s.c);toast("정규식을 복사했습니다")}catch{prompt("복사하세요",s.c)}}
   else if(s.o)open(`https://poe.kakaogames.com/trade2/search/poe2/${encodeURIComponent(D.league)}/${s.o}`,"_blank","noopener")});
 $("#thr").addEventListener("input",e=>{if(+e.target.value>0){c.thr=+e.target.value;save();if(D)out()}});
-async function load(){try{const r=await fetch("data.json?"+Math.floor(Date.now()/6e4));if(!r.ok)throw 0;const d=await r.json();if(!d.bases||!d.rates.chaos)throw 0;D=d;if(!D.bases.includes(c.type))c.type=D.bases[0];head();out()}catch(e){if(!D)$("#st").innerHTML='<span class="err">시세를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.</span>'}}
+async function load(){try{const r=await fetch("data.json?"+Math.floor(Date.now()/6e4));if(!r.ok)throw 0;const d=await r.json();if(!d.bases||!d.rates.chaos)throw 0;D=d;if(!D.bases.includes(c.type))c.type=D.bases[0];head();jack();out()}catch(e){if(!D)$("#st").innerHTML='<span class="err">시세를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.</span>'}}
 load();setInterval(load,3e5);
 </script></body></html>

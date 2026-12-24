@@ -151,11 +151,13 @@
   const BASE = ["아이템 종류: 서판", "아이템 희귀도: 마법", "아이템 희귀도: 희귀", "아이템 레벨:", "잔여 사용 횟수 회",
     "전용 지도 장치에서 지도에 속성을 부여할 수 있습니다.", "타락", "미확인", "속성 부여", "접두어 속성 부여", "접미어 속성 부여"];
   const lines = (t) => t.split(" / ");
+  // 숫자만 다르고 문구가 같은 옵션은 게임 검색으로 구분할 수 없으므로 한 묶음으로 본다
+  const wording = (t) => t.replace(/#|\d+(\.\d+)?/g, "#");
   function shortRegex(cat, extra) {
     const out = {}, keys = Object.keys(cat);
     for (const k of keys) {
       const rest = [...BASE, ...(extra || [])];
-      for (const j of keys) if (j !== k) rest.push(...lines(cat[j].text));
+      for (const j of keys) if (wording(cat[j].text) !== wording(cat[k].text)) rest.push(...lines(cat[j].text));
       const segs = lines(cat[k].text)[0].split(/[#\d.%+\-()]+/).map((s) => s.trim()).filter(Boolean);
       let best = null;
       for (let len = 2; len <= 8 && !best; len++)
@@ -177,6 +179,11 @@
           }
         }
         if (pair && (!best || pair.length < best.length)) best = pair;
+      }
+      const line = lines(cat[k].text)[0];
+      for (let n = 1; n <= 8 && !best; n++) {
+        const c = line.slice(0, n);
+        if (/^[가-힣 ]*[가-힣]$/.test(c) && !rest.some((x) => x.startsWith(c))) best = "^" + c;
       }
       out[k] = best;
     }
@@ -235,5 +242,5 @@
     }
   }
 
-  g.PTM = { sleep, clean, median, pickLeague, tabletsFrom, parseMods, usesLeft, learn, steps, query, toEx, summarize, rateFrom, shortRegex, joinRegex, Limiter };
+  g.PTM = { sleep, clean, median, pickLeague, tabletsFrom, parseMods, usesLeft, learn, steps, query, toEx, summarize, wording, rateFrom, shortRegex, joinRegex, Limiter };
 })(globalThis);
