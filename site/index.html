@@ -17,7 +17,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .ty{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .ty button{--k:var(--mu);background:var(--s1);border-radius:16px 16px 5px 5px;padding:8px 2px 7px;display:grid;justify-items:center;line-height:1.25;min-width:0;border-bottom:3px solid var(--ln);transition:background .15s,transform .15s}
 .ty svg{width:22px;height:22px;color:var(--k)}.ty span{font-size:13px;color:var(--mu);white-space:nowrap}.ty b{font-size:16px;font-weight:700}.ty i{font-style:normal;font-size:11px;color:var(--mu)}
-.ty button:hover{background:var(--s2)}.ty [aria-pressed=true]{background:color-mix(in srgb,var(--k) 20%,var(--s1));border-color:var(--k)}.ty [aria-pressed=true] span{color:var(--tx)}
+.ty .few{color:var(--mu);font-weight:500}.ty button:hover{background:var(--s2)}.ty [aria-pressed=true]{background:color-mix(in srgb,var(--k) 20%,var(--s1));border-color:var(--k)}.ty [aria-pressed=true] span{color:var(--tx)}
 .main{background:var(--s1);border-radius:12px;padding:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.nmx{font-size:20px;display:flex;align-items:center;gap:8px}.nmx svg{width:26px;height:26px;color:var(--c)}
 .lk{color:var(--mu);font-size:13px;min-height:32px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
@@ -97,7 +97,7 @@ const short=t=>t.replace(/ 서판$/,""),tiny=t=>short(t).replace("방사능 노�
 function head(){
   $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?`, ${ago(D.updated)} 수집`:""}. 1카 ${num(D.rates.chaos)}엑, 1딥 ${num(D.rates.divine)}엑${D.error?` <span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
   const N=D.normal||{};
-  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<5?`매물 ${p.n}개뿐`:p.w&&p.w!=="3hours"?(p.w==="1day"?"하루 안 매물":"오래된 매물"):`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
+  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b${p?.med!=null&&p.sample<5?' class="few" title="매물이 너무 적어 참고만 하세요"':""}>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<5?`매물 ${p.n}개뿐`:p.w&&p.w!=="3hours"?(p.w==="1day"?"하루 안 매물":"오래된 매물"):`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
   document.documentElement.style.setProperty("--c",look(c.type)[0]);
   $("#nm").innerHTML=icon(c.type)+esc(c.type);$("#lk").hidden=!N[c.type]?.id;$("#lk").dataset.o=N[c.type]?.id||"";
 }
