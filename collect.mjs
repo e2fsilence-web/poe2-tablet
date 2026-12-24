@@ -5,7 +5,6 @@ const P = globalThis.PTM;
 const HOST = process.env.TRADE_HOST || "https://poe.kakaogames.com";
 const FILE = process.env.OUT || new URL("./site/data.json", import.meta.url).pathname;
 const END = Date.now() + (Number(process.env.MINUTES) || 12) * 60e3;
-const DETAIL_TOP = 5; // 서판마다 비싼 옵션 몇 개까지 수치별 시세를 수집할지
 const DAY = 24 * 3600e3;
 
 class Blocked extends Error {}
@@ -59,8 +58,7 @@ async function price(q, bag, key, cat) {
     bag[key] = { ...bag[key], at: Date.now() }; return;
   }
   if (cat) got.forEach((r) => P.learn(cat, r.item));
-  const old = bag[key];
-  bag[key] = { ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), prev: old?.med ?? null };
+  bag[key] = { ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos };
 }
 
 async function main() {
@@ -68,7 +66,7 @@ async function main() {
   const id = P.pickLeague(leagues);
   if (D.league !== id) D = { league: id, cat: {}, price: {}, rates: {}, learned: {} }; // 새 시즌이면 처음부터
   D.leagueText = leagues.find((l) => l.id === id).text;
-  Object.assign(D, P.tabletsFrom((await call("data/items")).result));
+  D.bases = P.tabletsFrom((await call("data/items")).result).bases;
   if (!D.bases.length) throw new Error("서판 목록을 찾지 못했습니다");
 
   for (const c of ["divine", "chaos"]) {
@@ -76,22 +74,23 @@ async function main() {
       { query: { status: { option: "online" }, have: ["exalted"], want: [c] }, sort: { have: "asc" }, engine: "new" }, "exchange"));
     if (v) D.rates[c] = v;
   }
-  const order = [...D.bases].sort((a, b) => (D.learned[a] || 0) - (D.learned[b] || 0) || (b === "의식 서판") - (a === "의식 서판"));
+  // 안 쓰는 예전 항목(고유 서판, 수치별) 정리
+  delete D.uniques; delete D.price["*"];
+  for (const b of Object.values(D.price)) for (const k in b) if (k.includes("@")) delete b[k];
+  // 일반 등급 서판 가격은 매번 먼저 갱신
+  D.normal ||= {};
+  for (const t of D.bases) await price({ type: t, rarity: "normal", uses: 10 }, D.normal, t);
+  save();
+  const order = [...D.bases].sort((a, b) => (D.learned[a] || 0) - (D.learned[b] || 0));
   const tries = {};
   for (;;) {
-    // 오래된 것부터: 목록을 모르는 서판 → 가격이 가장 오래된 옵션 → 비싼 옵션의 수치별
+    // 가격 없는 옵션 → 목록을 하루 넘게 안 읽은 서판 → 가격이 가장 오래된 옵션
     const todo = [];
     for (const t of order) {
       const cat = (D.cat[t] ||= {}), bag = (D.price[t] ||= {});
-      const top = new Set(Object.keys(cat).filter((h) => bag[h]?.med && P.steps(cat[h]).length).sort((a, b) => bag[b].med - bag[a].med).slice(0, DETAIL_TOP));
-      for (const [h, o] of Object.entries(cat)) {
+      for (const [h, o] of Object.entries(cat))
         todo.push({ at: bag[h]?.at || 0, w: bag[h] ? 1 : 0, q: { type: t, hash: h, neg: o.neg, uses: 10 }, bag, key: h, cat });
-        if (top.has(h)) for (const thr of P.steps(o))
-          todo.push({ at: bag[h + "@" + thr]?.at || 0, w: 1, q: { type: t, hash: h, neg: o.neg, uses: 10, thr }, bag, key: h + "@" + thr, cat });
-      }
     }
-    const U = (D.price["*"] ||= {});
-    for (const u of D.uniques) todo.push({ at: U[u.name + "|" + u.type]?.at || 0, w: 1, q: u, bag: U, key: u.name + "|" + u.type });
     const fresh = START - 3600e3;
     const due = todo.filter((x) => x.at < fresh).sort((a, b) => a.w - b.w || a.at - b.at);
     if (due[0]?.w === 0) { await price(due[0].q, due[0].bag, due[0].key, due[0].cat); save(); continue; }

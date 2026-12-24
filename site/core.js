@@ -96,7 +96,7 @@
     return [...new Set([0, .25, .5, .75, 1].map((k) => r(o.min + span * k)))];
   };
 
-  function query({ type, name, disc, hash, thr, neg, uses }, sort) {
+  function query({ type, name, disc, hash, thr, neg, uses, rarity }, sort) {
     const filters = [];
     if (uses) filters.push({ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: uses }, disabled: false });
     if (hash) filters.push({ id: hash, value: thr == null ? {} : neg ? { max: -thr } : { min: thr }, disabled: false });
@@ -106,7 +106,7 @@
       filters: {},
     };
     if (name) q.name = disc ? { option: name, discriminator: disc } : name;
-    else q.filters.type_filters = { filters: { rarity: { option: "nonunique" } } };
+    else q.filters.type_filters = { filters: { rarity: { option: rarity || "nonunique" } } };
     return { query: q, sort: sort || { price: "asc" } };
   }
 
