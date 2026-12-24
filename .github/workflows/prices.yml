@@ -44,6 +44,8 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: 브라우저가 예전 파일을 쓰지 않게 버전 붙이기
+        run: sed -i "s/core\.js?v=[a-z0-9]*/core.js?v=$(sha1sum site/core.js | cut -c1-8)/" site/index.html && grep -o 'core.js?v=[a-z0-9]*' site/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deploy
