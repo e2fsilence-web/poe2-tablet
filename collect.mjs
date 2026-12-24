@@ -59,16 +59,35 @@ function fullOnly(list) {
     uses.ok++; return true;
   });
 }
-async function price(q, bag, key, cat) {
+const V = 2; // 시세 계산 방식이 바뀌면 올린다. 예전 방식 값은 다시 수집
+const MIN_SELLERS = 5;
+const orders = []; // 환율 역산용: 가격순 매물 가격들
+// 최근 3시간에 올라온 매물을 판매자당 하나씩. 너무 적으면 기간을 넓힌다
+async function recent(q, n) {
   let s, got;
-  try { s = await search(q); got = await items(s, 10); bad = 0; } catch (e) {
+  for (const since of ["3hours", "1day", null]) {
+    s = await search({ ...q, uses: 10, since, collapse: true });
+    got = fullOnly(await items(s, n)); got.since = since;
+    if (new Set(got.map((r) => r.listing.account?.name)).size >= MIN_SELLERS) break;
+  }
+  orders.push(got.map((r) => r.listing.price).filter(Boolean));
+  return { s, got };
+}
+const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
+async function price(q, bag, key, cat) {
+  let r;
+  try { r = await recent(q, 20); bad = 0; } catch (e) {
     // 옵션 하나의 오류로 전체가 멈추지 않게 하되, 연달아 실패하면 중단
     if (e instanceof Blocked || e instanceof TimeUp || ++bad >= 5) throw e;
     console.log(`건너뜀 ${key}: ${e.message}`);
-    bag[key] = { ...bag[key], at: Date.now() }; return;
+    bag[key] = { ...bag[key], at: Date.now(), v: V }; return;
   }
-  if (cat) got.forEach((r) => P.learn(cat, r.item));
-  bag[key] = { ...P.summarize(fullOnly(got), D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos };
+  r.got.forEach((x) => P.learn(cat, x.item));
+  bag[key] = entry(r);
+}
+// 화폐 거래 게시글은 장난 매물이 많아 딥 환율의 초깃값으로만 쓰고, 카오스는 서판 매물 줄 순서에서 구한다
+function tuneRates() {
+  for (let i = 0; i < 2; i++) for (const c of ["chaos", "divine"]) { const k = P.rateFromOrder(orders, c, { ...D.rates, [c]: undefined }); if (k) D.rates[c] = Math.round(k * 10) / 10; }
 }
 
 async function main() {
@@ -79,7 +98,7 @@ async function main() {
   D.bases = P.tabletsFrom((await call("data/items")).result).bases;
   if (!D.bases.length) throw new Error("서판 목록을 찾지 못했습니다");
 
-  for (const c of ["divine", "chaos"]) {
+  for (const c of ["divine", ...(D.rates.chaos ? [] : ["chaos"])]) {
     const v = P.rateFrom(await call("exchange/poe2/" + encodeURIComponent(id),
       { query: { status: { option: "online" }, have: ["exalted"], want: [c] }, sort: { have: "asc" }, engine: "new" }, "exchange"));
     if (v) D.rates[c] = v;
@@ -89,8 +108,11 @@ async function main() {
   for (const b of Object.values(D.price)) for (const k in b) if (k.includes("@")) delete b[k];
   // 일반 등급 서판 가격은 매번 먼저 갱신
   D.normal ||= {};
-  for (const t of D.bases) await price({ type: t, rarity: "normal", uses: 10 }, D.normal, t);
-  save();
+  const raw = {};
+  for (const t of D.bases) raw[t] = await recent({ type: t, rarity: "normal" }, 30);
+  tuneRates();
+  for (const t of D.bases) D.normal[t] = entry(raw[t]);
+  console.log("환율", JSON.stringify(D.rates)); save();
   const order = [...D.bases].sort((a, b) => (D.learned[a] || 0) - (D.learned[b] || 0));
   const tries = {};
   for (;;) {
@@ -99,10 +121,10 @@ async function main() {
     for (const t of order) {
       const cat = (D.cat[t] ||= {}), bag = (D.price[t] ||= {});
       for (const [h, o] of Object.entries(cat))
-        todo.push({ at: bag[h]?.at || 0, w: bag[h] ? 1 : 0, q: { type: t, hash: h, neg: o.neg, uses: 10 }, bag, key: h, cat });
+        todo.push({ at: bag[h]?.at || 0, w: bag[h]?.v === V ? 1 : 0, q: { type: t, hash: h, neg: o.neg }, bag, key: h, cat });
     }
     const fresh = START - 3600e3;
-    const due = todo.filter((x) => x.at < fresh).sort((a, b) => a.w - b.w || a.at - b.at);
+    const due = todo.filter((x) => x.w === 0 || x.at < fresh).sort((a, b) => a.w - b.w || a.at - b.at);
     if (due[0]?.w === 0) { await price(due[0].q, due[0].bag, due[0].key, due[0].cat); save(); continue; }
     const nl = order.find((t) => !tries[t] && (D.learned[t] || 0) < START - DAY);
     if (nl) {
