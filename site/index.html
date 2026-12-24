@@ -45,14 +45,14 @@ summary{cursor:pointer;color:var(--mu);font-size:13px;min-height:34px;display:fl
 ol{counter-reset:n;display:grid;gap:5px}ol li{counter-increment:n;padding-left:20px;position:relative;font-size:14px;color:var(--mu)}ol li:before{content:counter(n);position:absolute;left:0;color:var(--tx);font-weight:700}ol b{color:var(--tx);font-weight:700}ol em{font-style:normal;font-weight:700;color:#eac25e}
 footer{color:var(--mu);font-size:11.5px}
 #t{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;white-space:nowrap;z-index:9}#t[hidden]{display:none}
-@media(max-width:959px){.cut li:nth-child(n+6){display:none}.jk.cut li:nth-child(n+6){display:block}.jk.cut li:nth-child(n+9){display:none}}
-@media(min-width:960px){.more{display:none}.ty b{font-size:19px}.ty span{font-size:14px}.ty i{font-size:12px}
+@media(max-width:1199px){.cut li:nth-child(n+6){display:none}.jk.cut li:nth-child(n+6){display:block}.jk.cut li:nth-child(n+9){display:none}}
+@media(min-width:1200px){.more{display:none}.ty b{font-size:19px}.ty span{font-size:14px}.ty i{font-size:12px}
 .pg{height:100vh;min-height:620px;padding:18px 24px 14px;gap:14px 24px;grid-template:"h h h" auto "a m j" minmax(0,1fr) "f f f" auto / 304px minmax(0,1fr) 384px}
 header{grid-area:h}.side{display:contents}.a{grid-area:a;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto}.main{grid-area:m;display:flex;flex-direction:column;min-height:0;padding:18px 20px}#out{min-height:0;display:flex;flex-direction:column;flex:1}.sc{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.j{grid-area:j;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}footer{grid-area:f}
 h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);gap:9px}.ty button{grid-template-columns:auto 1fr;justify-items:start;column-gap:9px;padding:9px 6px 8px 14px;text-align:left}.ty svg{grid-row:1/4;align-self:center;width:28px;height:28px}
 .op li{font-size:15px;padding:1px 8px 1px 0}.op.hi .tx{font-size:16px}.op.lo b{font-size:16px}.op.hi b{font-size:19px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.j{padding:16px 18px}.jk .rw{min-height:46px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
-@media(min-width:960px) and (max-height:800px){.jk li+li .rw{min-height:37px;font-size:16px}.jk li+li .ic{width:28px;height:28px}.jk li+li svg{width:18px;height:18px}.jk .top{padding:8px 12px}.jk .ex{min-height:29px}.jk b{font-size:18px}}
-@media(min-width:960px) and (max-width:1499px){.jk .top{grid-template-columns:36px 1fr auto;gap:5px 10px;font-size:16px;letter-spacing:-.02em}.jk .top .ic{width:36px;height:36px}.jk .top b{font-size:23px}}
+@media(min-width:1200px) and (max-height:800px){.jk li+li .rw{min-height:37px;font-size:16px}.jk li+li .ic{width:28px;height:28px}.jk li+li svg{width:18px;height:18px}.jk .top{padding:8px 12px}.jk .ex{min-height:29px}.jk b{font-size:18px}}
+@media(min-width:1200px) and (max-width:1499px){.jk .top{grid-template-columns:36px 1fr auto;gap:5px 10px;font-size:16px;letter-spacing:-.02em}.jk .top .ic{width:36px;height:36px}.jk .top b{font-size:23px}}
 @media(min-width:1500px){.pg{max-width:1500px;grid-template-columns:340px minmax(0,1fr) 430px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div class="pg">
@@ -133,7 +133,7 @@ function out(){
   $("#out").innerHTML=`<p class="mu why">${esc(n)}</p>`+parts.map((p,i)=>`<button class="go" data-c="${esc(p)}">정규식 복사${parts.length>1?` ${i+1}/${parts.length}`:""}<code>${esc(p)}</code></button>`).join("")
   +`<div class="sc"><ul class="op hi${all?"":" cut"}">${hit.map(li).join("")}</ul>${hit.length>5&&!all?`<button class="more" data-all>비싼 옵션 ${hit.length-5}개 더 보기</button>`:""}${rest.length?`<details${wide.matches?" open":""}><summary>기준 미만 ${rest.length}개</summary><ul class="op lo">${rest.map(li).join("")}</ul></details>`:""}</div>`;
 }
-const wide=matchMedia("(min-width:960px)"),place=()=>{$("#use1").innerHTML=wide.matches?$("#use").innerHTML:"";$("#use2").innerHTML=wide.matches?"":$("#use").innerHTML;$("#use2").hidden=wide.matches};place();wide.addEventListener("change",()=>{place();if(D)out()});
+const wide=matchMedia("(min-width:1200px)"),place=()=>{$("#use1").innerHTML=wide.matches?$("#use").innerHTML:"";$("#use2").innerHTML=wide.matches?"":$("#use").innerHTML;$("#use2").hidden=wide.matches};place();wide.addEventListener("change",()=>{place();if(D)out()});
 $("#th").innerHTML=`<button data-h="auto">일반보다 비싼 것</button>`+[2,2.5,3].map(v=>`<button data-h="${v}">${v}카</button>`).join("")+`<label><input id="thr" type="number" inputmode="decimal" min="0" step="any" placeholder="직접" aria-label="기준 직접 입력(카오스)" value="${+c.thr||""}">카</label>`;
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!D)return;const s=b.dataset;
   if(s.t){c.type=s.t;all=false;save();head();out();}
