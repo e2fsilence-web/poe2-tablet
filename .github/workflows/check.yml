@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cp site/data.json /tmp/d.json; VERBOSE=1 OUT=/tmp/d.json MINUTES=25 node collect.mjs; node probe.mjs
+      - run: cp site/data.json /tmp/d.json; OUT=/tmp/d.json MINUTES=14 node collect.mjs; node probe.mjs
