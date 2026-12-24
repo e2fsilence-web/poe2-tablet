@@ -63,7 +63,7 @@ h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);ga
 <div class="th" id="th"></div><div id="out"></div></section>
 <section class="j"><h2>대박 서판 옵션</h2><ul class="jk cut" id="jk"></ul><button class="more" id="jm" data-jall hidden></button></section>
 <div id="use2"></div>
-<footer>만든이 JJ. 최근 3시간 안에 올라온 즉시구입, 잔여 10회 매물만 셉니다(적으면 하루). 가격은 싼 순서로 판매자 최대 20명의 중앙값이고, 혼자 뚝 떨어진 가격은 뺍니다. <span lang="en">This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</span></footer>
+<footer>만든이 JJ. 즉시구입, 잔여 10회 매물만 셉니다. 싼 순서로 판매자 최대 20명의 중앙값을 내고, 최근 세 번 수집한 값의 가운데를 보여줍니다. 혼자 뚝 떨어진 가격은 뺍니다. <span lang="en">This site isn't affiliated with or endorsed by Grinding Gear Games or Kakao Games in any way.</span></footer>
 </div><div id="t" hidden></div>
 <template id="use"><h2>사용법</h2><ol>
 <li><b>모으기</b> 종류별로 나눠 모으기. <em>서판 보관함 추천</em></li>
@@ -97,7 +97,7 @@ const short=t=>t.replace(/ 서판$/,""),tiny=t=>short(t).replace("방사능 노�
 function head(){
   $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?`, ${ago(D.updated)} 수집`:""}. 1카 ${num(D.rates.chaos)}엑, 1딥 ${num(D.rates.divine)}엑${D.error?` <span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
   const N=D.normal||{};
-  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b${p?.med!=null&&p.sample<5?' class="few" title="매물이 너무 적어 참고만 하세요"':""}>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<5?`매물 ${p.n}개뿐`:p.w&&p.w!=="3hours"?(p.w==="1day"?"하루 안 매물":"오래된 매물"):`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
+  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b${p?.med!=null&&p.sample<5?' class="few" title="매물이 너무 적어 참고만 하세요"':""}>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<5?`매물 ${p.n}개뿐`:`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
   document.documentElement.style.setProperty("--c",look(c.type)[0]);
   $("#nm").innerHTML=icon(c.type)+esc(c.type);$("#lk").hidden=!N[c.type]?.id;$("#lk").dataset.o=N[c.type]?.id||"";
 }

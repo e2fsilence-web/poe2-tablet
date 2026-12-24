@@ -66,10 +66,10 @@ function fullOnly(list) {
 const V = 2; // 시세 계산 방식이 바뀌면 올린다. 예전 방식 값은 다시 수집
 const MIN_SELLERS = 5;
 const orders = []; // 환율 역산용: 가격순 매물 가격들
-// 최근 3시간에 올라온 매물을 판매자당 하나씩. 너무 적으면 기간을 넓힌다
+// 하루 안에 올라온 매물을 판매자당 하나씩. 너무 적으면 기간 제한을 푼다 (3시간·하루·전체의 최저가대는 같은 것을 확인함)
 async function recent(q, n) {
   let s, got;
-  for (const since of ["3hours", "1day", null]) {
+  for (const since of ["1day", null]) {
     s = await search({ ...q, uses: 10, since, collapse: true });
     // 바알 오브처럼 환율을 모르는 화폐로 올린 매물이 앞줄을 차지하면 더 읽어서 n명을 채운다
     got = [];
@@ -84,6 +84,13 @@ async function recent(q, n) {
 // 매물은 많은데 가격을 읽은 판매자가 몇 명뿐이면 계산이 잘못된 것이므로 이전 값을 지킨다
 const keepOr = (e, old) => (e.sample < MIN_SELLERS && e.n >= 20 && old?.sample >= MIN_SELLERS ? (console.log("표본 부족, 이전 값 유지", e.sample, "/", e.n), old) : e);
 const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
+// 싼 매물이 막 다 팔린 순간에 찍으면 값이 튄다. 최근 세 번(3시간 안)의 가운데 값을 시세로 쓴다
+function steady(e, old) {
+  if (e === old || !e.med) return e;
+  const h = [...(old?.h || []), [e.at, e.med]].filter(([at]) => e.at - at < 3 * 3600e3).slice(-3);
+  const med = h.length < 3 ? e.med : P.median(h.map((x) => x[1]));
+  return { ...e, h, med, min: Math.min(e.min, med) };
+}
 async function price(q, bag, key, cat) {
   let x;
   try { x = await recent(q, 20); bad = 0; } catch (e) {
@@ -92,7 +99,7 @@ async function price(q, bag, key, cat) {
     console.log(`건너뜀 ${key}: ${e.message}`); return;
   }
   x.got.forEach((l) => P.learn(cat, l.item));
-  bag[key] = keepOr(entry(x), bag[key]);
+  bag[key] = steady(keepOr(entry(x), bag[key]), bag[key]);
 }
 
 // 서판 한 종류를 싼 매물부터 한 장씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
@@ -128,21 +135,21 @@ async function sweep(t, since, only) {
   return { seen, sellers };
 }
 async function fillLinks(t) {
-  for (const h of Object.keys(D.price[t] || {})) if (!D.price[t][h].id) D.price[t][h].id = (await search({ type: t, hash: h, uses: 10, since: "3hours", collapse: true })).id;
+  for (const h of Object.keys(D.price[t] || {})) if (!D.price[t][h].id) D.price[t][h].id = (await search({ type: t, hash: h, uses: 10, since: "1day", collapse: true })).id;
 }
 async function priceAll(t) {
   const cat = D.cat[t], bag = (D.price[t] ||= {});
   const put = (h, list, w) => {
     const by = new Set(), pick = [];
     for (const x of list) { const who = x.listing.account?.name; if (by.has(who)) continue; by.add(who); pick.push(x); if (pick.length >= 20) break; }
-    bag[h] = { ...P.summarize(pick, D.rates), id: bag[h]?.id, at: Date.now(), cr: D.rates.chaos, w, v: V };
+    bag[h] = steady({ ...P.summarize(pick, D.rates), id: bag[h]?.id, at: Date.now(), cr: D.rates.chaos, w, v: V }, bag[h]);
   };
-  const a = await sweep(t, "3hours");
+  const a = await sweep(t, "1day");
   const rare = [];
-  for (const h of Object.keys(cat)) a.sellers(h) >= MIN_SELLERS ? put(h, a.seen.get(h), "3hours") : rare.push(h);
-  if (rare.length) { // 3시간 안에 매물이 거의 없는 옵션만 하루로 넓혀 본다
-    const b = await sweep(t, "1day", rare);
-    for (const h of rare) { const l = b.seen.get(h) || a.seen.get(h); if (l) put(h, l, "1day"); else if (!bag[h] || bag[h].v !== V || Date.now() - bag[h].at > DAY) bag[h] = { med: null, min: null, sample: 0, at: Date.now(), cr: D.rates.chaos, w: "1day", v: V, id: bag[h]?.id }; }
+  for (const h of Object.keys(cat)) a.sellers(h) >= MIN_SELLERS ? put(h, a.seen.get(h), "1day") : rare.push(h);
+  if (rare.length) { // 하루 안에 매물이 거의 없는 옵션만 기간 제한 없이 본다
+    const b = await sweep(t, null, rare);
+    for (const h of rare) { const l = b.seen.get(h) || a.seen.get(h); if (l) put(h, l, "any"); else if (!bag[h] || bag[h].v !== V || Date.now() - bag[h].at > DAY) bag[h] = { med: null, min: null, sample: 0, at: Date.now(), cr: D.rates.chaos, w: "any", v: V, id: bag[h]?.id }; }
   }
 }
 // 화폐 거래 게시글은 장난 매물이 많아 딥 환율의 초깃값으로만 쓰고, 카오스는 서판 매물 줄 순서에서 구한다
@@ -194,7 +201,7 @@ async function hot() {
   const t0 = Date.now(), c0 = count, r0 = reads, raw = {};
   for (const t of D.bases) raw[t] = await recent({ type: t, rarity: "normal" }, 20);
   tuneRates();
-  for (const t of D.bases) D.normal[t] = keepOr(entry(raw[t]), D.normal[t]);
+  for (const t of D.bases) D.normal[t] = steady(keepOr(entry(raw[t]), D.normal[t]), D.normal[t]);
   let n = 0;
   for (const t of D.bases) for (const h of hotKeys(t)) { await price({ type: t, hash: h, neg: D.cat[t][h].neg }, D.price[t], h, D.cat[t]); n++; }
   D.hotAt = t0; publish();
