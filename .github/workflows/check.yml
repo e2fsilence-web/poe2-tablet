@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node probe.mjs
+      - run: node probe.mjs; cp site/data.json /tmp/d.json; OUT=/tmp/d.json MINUTES=13 node collect.mjs; node -e 'const D=JSON.parse(require("fs").readFileSync("/tmp/d.json"));for(const t of D.bases){const n=D.normal[t];console.log("NORM",t,(n.med/n.cr).toFixed(1),n.sample,n.n,n.w,n.skipped)}'

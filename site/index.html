@@ -97,7 +97,7 @@ const short=t=>t.replace(/ 서판$/,""),tiny=t=>short(t).replace("방사능 노�
 function head(){
   $("#st").innerHTML=`${esc(D.leagueText||D.league)}${D.updated?`, ${ago(D.updated)} 수집`:""}. 1카 ${num(D.rates.chaos)}엑, 1딥 ${num(D.rates.divine)}엑${D.error?` <span class="err">최근 수집이 중간에 멈췄습니다: ${esc(D.error)}</span>`:""}`;
   const N=D.normal||{};
-  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<3?`판매자 ${p.sample}명`:p.w&&p.w!=="3hours"?(p.w==="1day"?"하루 안 매물":"오래된 매물"):`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
+  $("#ty").innerHTML=[...D.bases].sort((a,b)=>(N[b]?.med??-1)-(N[a]?.med??-1)).map(t=>{const p=N[t];return`<button data-t="${esc(t)}" style="--k:${look(t)[0]}" aria-pressed="${t===c.type}">${icon(t)}<span>${esc(tiny(t))}</span><b>${p?p.med==null?"-":pr(p):"-"}</b><i>${!p?"수집 전":p.med==null?"매물 없음":p.sample<5?`매물 ${p.n}개뿐`:p.w&&p.w!=="3hours"?(p.w==="1day"?"하루 안 매물":"오래된 매물"):`최저 ${pr(p,p.min)}`}</i></button>`}).join("");
   document.documentElement.style.setProperty("--c",look(c.type)[0]);
   $("#nm").innerHTML=icon(c.type)+esc(c.type);$("#lk").hidden=!N[c.type]?.id;$("#lk").dataset.o=N[c.type]?.id||"";
 }
