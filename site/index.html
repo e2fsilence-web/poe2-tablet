@@ -28,12 +28,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .go{display:grid;width:100%;background:var(--c);color:#15191a;border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:17px;font-weight:700;text-align:center}
 .go code{font:12px ui-monospace,Consolas,"Noto Sans KR",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}.go:active{transform:translateY(1px)}
 ul,ol{list-style:none;padding:0}
-.op li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--s2);font-size:14px}.op li:last-child{border:0}.op b{white-space:nowrap;font-weight:700;font-size:15px}.op.hi b{color:var(--c)}.op small{display:block;color:var(--mu);font-size:12px}
+.op li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--s2);font-size:14px}.op li:last-child{border:0}.op b{white-space:nowrap;font-weight:700;font-size:15px}.op.hi b{color:#ffd43b;font-weight:800;font-size:18px}.op small{display:block;color:var(--mu);font-size:12px}
 .op.lo{color:var(--mu)}.op.lo b{font-weight:400}
 .more{color:var(--mu);font-size:13px;min-height:34px;width:100%;text-align:left}
 summary{cursor:pointer;color:var(--mu);font-size:13px;min-height:34px;display:flex;align-items:center}summary:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 8px 0 2px}[open]>summary:before{transform:rotate(45deg)}
-#jk{margin-top:4px}.jk li{border-bottom:1px solid var(--s1)}.jk a{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 6px;margin:0 -6px;border-radius:6px;text-decoration:none;font-size:15px}.jk a:hover,.op a:hover{background:var(--s2)}
-.jk em{font-style:normal;font-weight:700;color:var(--k)}.jk b{font-weight:700;font-size:16px;white-space:nowrap}
+#jk{margin-top:4px}.jk li{border-bottom:1px solid var(--s1)}.jk a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 6px;margin:0 -6px;border-radius:6px;text-decoration:none;font-size:15px}.jk a:hover,.op a:hover{background:var(--s2)}
+.jk em{font-style:normal;font-weight:700;color:var(--k)}.jk b{font-weight:800;font-size:21px;line-height:1.15;white-space:nowrap;color:#ffd43b;letter-spacing:-.01em}.jk b.big{font-size:27px}.jk i{font-style:normal;font-size:.62em;font-weight:700;margin-left:2px}
 .op a{display:flex;justify-content:space-between;gap:12px;flex:1;text-decoration:none;border-radius:6px;margin:0 -6px;padding:0 6px}.op a:hover span,.jk a:hover span{text-decoration:underline;text-decoration-color:var(--mu);text-underline-offset:3px}
 ol{counter-reset:n;display:grid;gap:5px}ol li{counter-increment:n;padding-left:20px;position:relative;font-size:14px;color:var(--mu)}ol li:before{content:counter(n);position:absolute;left:0;color:var(--tx);font-weight:700}ol b{color:var(--tx);font-weight:700}ol em{font-style:normal;font-weight:700;color:#eac25e}
 footer{color:var(--mu);font-size:11.5px}
@@ -43,8 +43,8 @@ footer{color:var(--mu);font-size:11.5px}
 .pg{height:100vh;min-height:620px;padding:18px 24px 14px;gap:14px 24px;grid-template:"h h h" auto "a m j" minmax(0,1fr) "f f f" auto / 300px minmax(0,1fr) 340px}
 header{grid-area:h}.side{display:contents}.a{grid-area:a;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto}.main{grid-area:m;display:flex;flex-direction:column;min-height:0;padding:18px 20px}#out{min-height:0;display:flex;flex-direction:column;flex:1}.sc{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.j{grid-area:j;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}footer{grid-area:f}
 h1{font-size:25px}.nmx{font-size:24px}.ty{grid-template-columns:repeat(2,1fr);gap:9px}.ty button{grid-template-columns:auto 1fr;justify-items:start;column-gap:9px;padding:9px 6px 8px 14px;text-align:left}.ty svg{grid-row:1/4;align-self:center;width:28px;height:28px}
-.op li{font-size:15px;padding:8px 8px 8px 0}.op b{font-size:16px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.jk a{font-size:16px}.jk b{font-size:17px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
-@media(min-width:960px) and (max-height:800px){.jk a{padding:5px 6px;font-size:15px}.jk b{font-size:16px}}
+.op li{font-size:15px;padding:8px 8px 8px 0}.op.lo b{font-size:16px}.op.hi b{font-size:20px}.op small{display:inline;margin-left:6px}.op small.bl{display:block;margin:0}.jk a{font-size:16px}.jk b{font-size:23px}.jk b.big{font-size:30px}.go{font-size:18px;padding:10px 14px}.br{display:none}}
+@media(min-width:960px) and (max-height:800px){.jk a{padding:4px 6px;font-size:15px}.jk b{font-size:20px}.jk b.big{font-size:25px}}
 @media(min-width:1500px){.pg{max-width:1500px;grid-template-columns:340px minmax(0,1fr) 400px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div class="pg">
@@ -103,7 +103,7 @@ function jack(){
     const low=v.length?v[v.length-1][1]:0;
     for(const[h,x]of v)if(x>=10&&x>=low*2&&bag[h].sample>=3){const k=P.wording(cat[h].text);if(seen.has(k))continue;seen.add(k);a.push({t,x,text:cat[h].text,id:bag[h].id})}}
   a.sort((p,q)=>q.x-p.x);
-  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li>${link(x.id,`<span><em>${esc(tiny(x.t))}</em>에 ${esc(w?w[1]:x.text)}</span><b>${num(x.x)}카!</b>`,` style="--k:${look(x.t)[0]}" title="${esc(x.t+": "+x.text)}"`)}</li>`}).join("")||`<li class="mu">10카 넘는 옵션이 지금은 없습니다.</li>`;
+  $("#jk").innerHTML=a.map(x=>{const w=WORD.find(y=>y[0].test(x.text));return`<li>${link(x.id,`<span><em>${esc(tiny(x.t))}</em>에 ${esc(w?w[1]:x.text)}</span><b${x.x>=30?' class="big"':""}>${num(x.x)}<i>카</i></b>`,` style="--k:${look(x.t)[0]}" title="${esc(x.t+": "+x.text)}"`)}</li>`}).join("")||`<li class="mu">10카 넘는 옵션이 지금은 없습니다.</li>`;
   $("#jm").hidden=a.length<=8||!$("#jk").classList.contains("cut");$("#jm").textContent=`대박 옵션 ${a.length-8}개 더 보기`;
 }
 // 자동 기준: 일반 서판보다 20% 이상 비싸고 최소 3카. 판매자가 3명 미만인 일반 가격은 믿지 않는다
