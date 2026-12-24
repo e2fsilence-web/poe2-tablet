@@ -103,7 +103,7 @@
     return [...new Set([0, .25, .5, .75, 1].map((k) => r(o.min + span * k)))];
   };
 
-  function query({ type, name, disc, hash, thr, neg, uses, rarity, since, collapse }, sort) {
+  function query({ type, name, disc, hash, thr, neg, uses, rarity, since, collapse, any, min }, sort) {
     const filters = [];
     if (uses) filters.push({ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: uses }, disabled: false });
     if (hash) filters.push({ id: hash, value: thr == null ? {} : neg ? { max: -thr } : { min: thr }, disabled: false });
@@ -117,7 +117,9 @@
     const tf = {};
     if (since) tf.indexed = { option: since };
     if (collapse) tf.collapse = { option: "true" }; // 판매자당 한 줄
-    if (since || collapse) q.filters.trade_filters = { filters: tf };
+    if (min) tf.price = { min }; // 엑잘 환산가 기준
+    if (any) q.stats.push({ type: "count", value: { min: 1 }, filters: any.map((id) => ({ id, disabled: false })) });
+    if (since || collapse || min) q.filters.trade_filters = { filters: tf };
     return { query: q, sort: sort || { price: "asc" } };
   }
 

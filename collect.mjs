@@ -1,5 +1,6 @@
 // 로그인 없이 카카오 POE2 거래소를 읽어 site/data.json 을 만든다.
 import { readFileSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import "./lib/core.cjs";
 const P = globalThis.PTM;
 const HOST = process.env.TRADE_HOST || "https://poe.kakaogames.com";
@@ -74,16 +75,50 @@ async function recent(q, n) {
   return { s, got };
 }
 const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
-async function price(q, bag, key, cat) {
-  let r;
-  try { r = await recent(q, 20); bad = 0; } catch (e) {
-    // 옵션 하나의 오류로 전체가 멈추지 않게 하되, 연달아 실패하면 중단
-    if (e instanceof Blocked || e instanceof TimeUp || ++bad >= 5) throw e;
-    console.log(`건너뜀 ${key}: ${e.message}`);
-    bag[key] = { ...bag[key], at: Date.now(), v: V }; return;
+// 거래소 주소에 쓰는 검색 번호는 검색 조건을 압축한 글자다. 옵션별 링크를 검색 없이 만든다
+const linkId = (o) => gzipSync(JSON.stringify(P.query(o).query)).toString("base64url");
+
+// 서판 한 종류를 싼 매물부터 100개씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
+// 판매자가 충분히 모인 옵션은 다음 검색에서 빼므로, 뒤로 갈수록 비싼 옵션만 남는다.
+const NEED = 15;
+async function sweep(t, since, only) {
+  const cat = D.cat[t], seen = new Map(), ids = new Set(), sellers = (h) => new Set((seen.get(h) || []).map((r) => r.listing.account?.name)).size;
+  let left = only || Object.keys(cat), min = 0, first = !only, rounds = 0;
+  while (left.length && rounds < 12) {
+    rounds++;
+    const s = await search({ type: t, uses: 10, since, any: first ? null : left, min }, null);
+    const fresh = s.result.filter((x) => !ids.has(x)); fresh.forEach((x) => ids.add(x));
+    const got = fullOnly(await items({ ...s, result: fresh }, 100));
+    const known = new Set(left);
+    for (const x of got) {
+      P.learn(cat, x.item);
+      for (const m of P.parseMods(x.item)) {
+        if (first) known.add(m.hash);
+        if (known.has(m.hash)) seen.has(m.hash) ? seen.get(m.hash).push(x) : seen.set(m.hash, [x]);
+      }
+    }
+    if (process.env.VERBOSE) console.log(`  ${t} ${since} ${rounds}회 ${min}엑부터 남은 옵션 ${left.length} 매물 ${s.total}/${got.length}`);
+    left = [...known].filter((h) => sellers(h) < NEED);
+    if (s.result.length < 100) break; // 끝까지 다 봤다
+    const top = Math.max(0, ...got.map((x) => P.toEx(x.listing.price, D.rates) || 0));
+    min = Math.max(top, min * 1.03); first = false; min = Math.round(min * 100) / 100;
   }
-  r.got.forEach((x) => P.learn(cat, x.item));
-  bag[key] = entry(r);
+  return { seen, sellers };
+}
+async function priceAll(t) {
+  const cat = D.cat[t], bag = (D.price[t] ||= {});
+  const put = (h, list, w) => {
+    const by = new Set(), pick = [];
+    for (const x of list) { const who = x.listing.account?.name; if (by.has(who)) continue; by.add(who); pick.push(x); if (pick.length >= 20) break; }
+    bag[h] = { ...P.summarize(pick, D.rates), id: linkId({ type: t, hash: h, uses: 10, since: w === "any" ? null : w, collapse: true }), at: Date.now(), cr: D.rates.chaos, w, v: V };
+  };
+  const a = await sweep(t, "3hours");
+  const rare = [];
+  for (const h of Object.keys(cat)) a.sellers(h) >= MIN_SELLERS ? put(h, a.seen.get(h), "3hours") : rare.push(h);
+  if (rare.length) { // 3시간 안에 매물이 거의 없는 옵션만 하루로 넓혀 본다
+    const b = await sweep(t, "1day", rare);
+    for (const h of rare) { const l = b.seen.get(h) || a.seen.get(h); if (l) put(h, l, "1day"); else if (!bag[h] || bag[h].v !== V || Date.now() - bag[h].at > DAY) bag[h] = { med: null, min: null, sample: 0, at: Date.now(), cr: D.rates.chaos, w: "1day", v: V, id: linkId({ type: t, hash: h, uses: 10 }) }; }
+  }
 }
 // 화폐 거래 게시글은 장난 매물이 많아 딥 환율의 초깃값으로만 쓰고, 카오스는 서판 매물 줄 순서에서 구한다
 function tuneRates() {
@@ -113,30 +148,17 @@ async function main() {
   tuneRates();
   for (const t of D.bases) D.normal[t] = entry(raw[t]);
   console.log("환율", JSON.stringify(D.rates)); save();
-  const order = [...D.bases].sort((a, b) => (D.learned[a] || 0) - (D.learned[b] || 0));
-  const tries = {};
-  for (;;) {
-    // 가격 없는 옵션 → 목록을 하루 넘게 안 읽은 서판 → 가격이 가장 오래된 옵션
-    const todo = [];
-    for (const t of order) {
-      const cat = (D.cat[t] ||= {}), bag = (D.price[t] ||= {});
-      for (const [h, o] of Object.entries(cat))
-        todo.push({ at: bag[h]?.at || 0, w: bag[h]?.v === V ? 1 : 0, q: { type: t, hash: h, neg: o.neg }, bag, key: h, cat });
+  // 가장 오래전에 본 서판부터. 한 종류를 다 볼 때마다 저장
+  D.swept ||= {};
+  for (const t of [...D.bases].sort((x, y) => (D.swept[x] || 0) - (D.swept[y] || 0))) {
+    const cat = (D.cat[t] ||= {}), before = count;
+    if (Date.now() - (D.learned[t] || 0) > DAY) { // 새 옵션이 있는지 하루 한 번 비싼 매물·최신 매물도 확인
+      for (const sort of [{ price: "desc" }, { indexed: "desc" }]) for (const r of await items(await search({ type: t }, sort), 60)) P.learn(cat, r.item);
+      D.learned[t] = Date.now();
     }
-    const fresh = START - 3600e3;
-    const due = todo.filter((x) => x.w === 0 || x.at < fresh).sort((a, b) => a.w - b.w || a.at - b.at);
-    if (due[0]?.w === 0) { await price(due[0].q, due[0].bag, due[0].key, due[0].cat); save(); continue; }
-    const nl = order.find((t) => !tries[t] && (D.learned[t] || 0) < START - DAY);
-    if (nl) {
-      tries[nl] = 1;
-      for (const [sort, n] of [[{ price: "asc" }, 40], [{ price: "desc" }, 60], [{ indexed: "desc" }, 60]])
-        for (const r of await items(await search({ type: nl }, sort), n)) P.learn(D.cat[nl], r.item);
-      D.learned[nl] = Date.now(); save();
-      console.log(`${nl}: 옵션 ${Object.keys(D.cat[nl]).length}개`);
-      continue;
-    }
-    if (!due.length) break;
-    await price(due[0].q, due[0].bag, due[0].key, due[0].cat); save();
+    await priceAll(t);
+    D.swept[t] = Date.now(); save();
+    console.log(`${t}: 검색 ${count - before}회, ${Math.round((Date.now() - START) / 1000)}초째`);
   }
 }
 const START = Date.now();
