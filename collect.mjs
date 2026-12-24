@@ -71,12 +71,18 @@ async function recent(q, n) {
   let s, got;
   for (const since of ["3hours", "1day", null]) {
     s = await search({ ...q, uses: 10, since, collapse: true });
-    got = fullOnly(await items(s, n)); got.since = since;
+    // 바알 오브처럼 환율을 모르는 화폐로 올린 매물이 앞줄을 차지하면 더 읽어서 n명을 채운다
+    got = [];
+    for (let i = 0; i < s.result.length && i < 50 && got.filter((r) => P.toEx(r.listing.price, D.rates)).length < n; i += 10)
+      got.push(...fullOnly(await items({ ...s, result: s.result.slice(i, i + 10) }, 10)));
+    got.since = since;
     if (new Set(got.map((r) => r.listing.account?.name)).size >= MIN_SELLERS) break;
   }
   orders.push(got.map((r) => r.listing.price).filter(Boolean));
   return { s, got };
 }
+// 매물은 많은데 가격을 읽은 판매자가 몇 명뿐이면 계산이 잘못된 것이므로 이전 값을 지킨다
+const keepOr = (e, old) => (e.sample < MIN_SELLERS && e.n >= 20 && old?.sample >= MIN_SELLERS ? (console.log("표본 부족, 이전 값 유지", e.sample, "/", e.n), old) : e);
 const entry = ({ s, got }) => ({ ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos, w: got.since || "any", v: V });
 async function price(q, bag, key, cat) {
   let x;
@@ -86,7 +92,7 @@ async function price(q, bag, key, cat) {
     console.log(`건너뜀 ${key}: ${e.message}`); return;
   }
   x.got.forEach((l) => P.learn(cat, l.item));
-  bag[key] = entry(x);
+  bag[key] = keepOr(entry(x), bag[key]);
 }
 
 // 서판 한 종류를 싼 매물부터 한 장씩 훑으며 매물에 붙은 모든 옵션의 가격을 한꺼번에 모은다.
@@ -101,7 +107,8 @@ async function sweep(t, since, only) {
   let left = only || Object.keys(cat), min = 0, first = !only, rounds = 0;
   while (left.length && rounds < 15) {
     rounds++;
-    const s = await search({ type: t, uses: 10, since, any: first ? null : left, min }, null);
+    // 거래소는 한 번에 거는 옵션 수를 제한한다. 많이 남았으면 옵션 조건 없이 다음 가격대를 본다
+    const s = await search({ type: t, uses: 10, since, any: first || left.length > 20 ? null : left, min }, null);
     const fresh = s.result.filter((x) => !ids.has(x)); fresh.forEach((x) => ids.add(x));
     const got = fullOnly(await items({ ...s, result: fresh }, 100));
     const known = new Set(left);
@@ -140,6 +147,7 @@ async function priceAll(t) {
 }
 // 화폐 거래 게시글은 장난 매물이 많아 딥 환율의 초깃값으로만 쓰고, 카오스는 서판 매물 줄 순서에서 구한다
 function tuneRates() {
+  D.rates = { divine: D.rates.divine, chaos: D.rates.chaos }; // 다른 화폐로 올린 매물은 환산하지 않고 건너뛴다
   for (let i = 0; i < 2; i++) for (const c of ["chaos", "divine"]) { const k = P.rateFromOrder(orders, c, { ...D.rates, [c]: undefined }); if (k) D.rates[c] = Math.round(k * 10) / 10; }
 }
 
@@ -164,7 +172,13 @@ async function main() {
     if (Date.now() - (D.hotAt || 0) > HOT_EVERY) { await hot(); continue; }
     // 남는 여유로 싼 옵션까지 한 종류씩 훑는다. 값이 오른 옵션은 여기서 발견돼 다음부터 자주 갱신된다
     const t = [...D.bases].sort((x, y) => (D.swept[x] || 0) - (D.swept[y] || 0))[0];
-    if (reads < MAX_READS - 85 && Date.now() - (D.swept[t] || 0) > 2 * 3600e3) { await cold(t); continue; }
+    if (reads < MAX_READS - 85 && Date.now() - (D.swept[t] || 0) > 2 * 3600e3) {
+      try { await cold(t); } catch (e) { // 싼 옵션 훑기가 실패해도 비싼 옵션 갱신은 계속한다
+        if (e instanceof Blocked || e instanceof TimeUp) throw e;
+        console.log(`${t} 훑기 건너뜀: ${e.message}`); D.swept[t] = Date.now();
+      }
+      continue;
+    }
     const wait = D.hotAt + HOT_EVERY - Date.now() + 1000;
     if (Date.now() + wait + 11 * 60e3 > END) break; // 다음 바퀴를 끝낼 시간이 없으면 마친다
     await P.sleep(wait);
@@ -180,7 +194,7 @@ async function hot() {
   const t0 = Date.now(), c0 = count, r0 = reads, raw = {};
   for (const t of D.bases) raw[t] = await recent({ type: t, rarity: "normal" }, 20);
   tuneRates();
-  for (const t of D.bases) D.normal[t] = entry(raw[t]);
+  for (const t of D.bases) D.normal[t] = keepOr(entry(raw[t]), D.normal[t]);
   let n = 0;
   for (const t of D.bases) for (const h of hotKeys(t)) { await price({ type: t, hash: h, neg: D.cat[t][h].neg }, D.price[t], h, D.cat[t]); n++; }
   D.hotAt = t0; publish();
