@@ -49,6 +49,16 @@ async function items(s, n) {
 const save = () => writeFileSync(FILE, JSON.stringify(D));
 
 let bad = 0;
+const uses = { ok: 0, low: 0, unknown: 0 };
+// 잔여 10회 미만 매물은 거래소 필터를 통과했더라도 버린다
+function fullOnly(list) {
+  return list.filter((r) => {
+    const n = P.usesLeft(r.item);
+    if (n == null) { if (!uses.unknown++) console.log("잔여 횟수 못 읽음:", JSON.stringify(r.item).slice(0, 1500)); return false; }
+    if (n < 10) { uses.low++; return false; }
+    uses.ok++; return true;
+  });
+}
 async function price(q, bag, key, cat) {
   let s, got;
   try { s = await search(q); got = await items(s, 10); bad = 0; } catch (e) {
@@ -58,7 +68,7 @@ async function price(q, bag, key, cat) {
     bag[key] = { ...bag[key], at: Date.now() }; return;
   }
   if (cat) got.forEach((r) => P.learn(cat, r.item));
-  bag[key] = { ...P.summarize(got, D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos };
+  bag[key] = { ...P.summarize(fullOnly(got), D.rates), n: s.total ?? s.result.length, id: s.id, at: Date.now(), cr: D.rates.chaos };
 }
 
 async function main() {
@@ -111,5 +121,6 @@ const START = Date.now();
 let fail = "";
 try { await main(); } catch (e) { if (!(e instanceof TimeUp)) fail = e.message; }
 D.updated = fail && !count ? D.updated : Date.now(); D.error = fail; save();
+console.log(`잔여 횟수 확인: 10회 이상 ${uses.ok}, 미만 제외 ${uses.low}, 못 읽음 ${uses.unknown}`);
 console.log(`검색 ${count}회. ${fail || "정상 종료"}`);
 if (fail) console.log(`::error::${fail}`);
